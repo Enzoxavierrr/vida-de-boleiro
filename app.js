@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#janela'), M = Motor, CH = 'simulador-carreira';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pega = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let S = pega(CH), feitas = pega(CH + '-conquistas') || [], tela = 'inicio', F = { pais: null, nome: '', num: 10, pe: 'Direita', pos: null, ritmo: 'normal' }, busca = '', travado = false, vendo = { h: -1, t: 9 };
+let S = pega(CH), feitas = pega(CH + '-conquistas') || [], tela = 'inicio', F = { pais: null, nome: '', num: 10, pe: 'Direita', pos: null, ritmo: 'intensa' }, busca = '', travado = false, vendo = { h: -1, t: 9 };
 
 // Desenhos
 const claro = h => parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5), 16) * .11 > 150;
@@ -88,13 +88,13 @@ function cartao() {
 function cClube(o, i) {
   if (o.tipo === 'parar') return `<button class="carta" data-i="${i}"><b>Aposentar-se</b>${MEDALHA}<small>Encerrar a carreira profissional</small></button>`;
   const c = M.C(o.id), p = M.pais(c.pais);
-  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
+  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
 }
 function decisao() {
   const p = S.pend;
   if (p.tipo === 'fim') { const t = M.totais(S); return `<section class="dec fim"><h2>Sua carreira chegou ao fim</h2><div class="tot"><div><small>Jogos</small>${t.j}</div><div><small>${gol() ? 'Sem sofrer gol' : 'Gols'}</small>${gol() ? t.sg : t.g}</div><div><small>Ast</small>${t.a}</div><div><small>Títulos</small>${t.n}</div></div><div class="trs">${trofeus(t)}</div><div class="par"><button class="bt a" data-a="resumo">Ver resumo</button><button class="bt b" data-a="pais">Jogar novamente</button></div></section>`; }
   if (p.tipo === 'evento') { const e = EVENTOS.find(x => x.id === p.id); return `<section class="dec"><h2>${e.tit}</h2><p>${e.txt}</p><div class="cartas">${e.ops.map((o, i) => o.sair ? cClube({ id: p.sair, tipo: 'sair' }, i) : `<button class="carta" data-i="${i}"><b>${o.ficar ? 'Ficar no ' + M.C(S.clube).nome : o.t}</b><span class="chs">${o.ef.map((x, k) => `<span class="ch ${x.tipo}" data-k="${k}">${x.txt}${x.p < 100 ? `<em>${x.p}%</em>` : ''}</span>`).join('')}</span></button>`).join('')}</div></section>`; }
-  const T = { base: ['Convite da base', 'Três clubes querem você nas categorias de base. Escolha onde tudo começa.'], janela: ['Janela de transferências', 'Chegaram propostas. Aceite uma delas ou continue no seu clube.'], emprestimo: ['Proposta de empréstimo', 'Seu clube quer que você jogue mais. Escolha onde ganhar experiência.'], retorno: ['Fim do empréstimo', 'Você pode voltar ao seu clube ou aceitar uma das propostas.'], fim: ['Fim de contrato', 'O clube não vai renovar. Escolha seu próximo passo.'] }[p.modo];
+  const T = p.modo === 'janela' && p.ops.length === 2 ? ['Proposta na mesa', 'Um clube quer contratar você. Aceite ou continue onde está.'] : { base: ['Convite da base', 'Três clubes querem você nas categorias de base. Escolha onde tudo começa.'], janela: ['Janela de transferências', 'Chegaram propostas. Aceite uma delas ou continue no seu clube.'], emprestimo: ['Proposta de empréstimo', 'Você pode sair para jogar mais ou recusar e brigar por espaço no seu clube.'], retorno: ['Fim do empréstimo', 'O período emprestado acabou. Decida onde jogar a próxima temporada.'], fim: ['Fim de contrato', 'O clube não vai renovar. Escolha seu próximo passo.'] }[p.modo];
   return `<section class="dec"><h2>${T[0]}</h2><p>${T[1]}</p><div class="cartas">${p.ops.map(cClube).join('')}</div></section>`;
 }
 const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map(([k, n]) => `<figure>${trofeu(k)}${n}x ${k}</figure>`).join('') || '<span>Nenhum título desta vez</span>';
