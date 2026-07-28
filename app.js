@@ -18,6 +18,7 @@ const TIT = { 'Libertadores': ['Cont', '#e8e8ef'], 'Copa Sul-Americana': ['Cont'
 for (const x of Object.values(TORNEIOS)) x.ligas.forEach((n, i) => TIT[n] = ['Liga', ['#f2c230', '#cbd5e1', '#d3925a'][i]]);
 for (const n of Object.values(SELECOES)) TIT[n] = ['Liga', '#7fe0c3'];
 function trofeu(k) {
+  if (TACAS[k]) return `<img class="tr foto" src="${img('tacas/' + TACAS[k])}" alt="${k}" title="${k}">`;
   const n = k, [tipo, c] = TIT[k] || ['Copa', '#d9c08a'], d = { Bola: '<circle cx="12" cy="9" r="7"/><path d="M8 18h8l1 5H7z"/>', Mundo: '<circle cx="12" cy="6" r="5"/><path d="M8 10Q12 13 16 10L14 19H10ZM7 20h10v3H7z"/>', Chuteira: '<path d="M3 8l5 1 4 5 8 1q2 1 2 4H3z"/><path d="M5 20h2v2H5zM10 20h2v2h-2zM17 20h2v2h-2z"/>', Luva: '<path d="M6 11V4h2.500v5h.6V2h2.500v7h.6V2h2.500v7h.6V4H18v11l-2 4H8l-3-5-2-3 2-1zM8 20h8v3H8z"/>', Cont: '<path d="M9 1h6l-1 3h-4zM7 5h10q1 7-3 9h-4Q6 12 7 5zM10.500 14h3v4h-3zM6 18h12v5H6z"/>', Champions: '<path d="M6 3h12l-1 8q-1 5-5 5t-5-5z"/><path d="M6 4Q1 5 3 10q1 3 4 3M18 4q5 1 3 6-1 3-4 3" fill="none" stroke-width="1.800"/><path d="M10.500 15h3l1 5h-5zM7 20h10v3H7z"/>' }[tipo] || '<path d="M6 2h12v6q0 6-6 7-6-1-6-7z"/><path d="M6 4H3q0 6 4 7M18 4h3q0 6-4 7" fill="none" stroke-width="1.600"/><path d="M11 14h2v4h-2zM7 18h10v4H7z"/>';
   return `<svg class="tr" viewBox="0 0 24 24" fill="${c}" stroke="${c}" stroke-width=".3" role="img" aria-label="${n}"><title>${n}</title>${d}</svg>`;
 }
@@ -51,6 +52,34 @@ function linha(h, nova, i) {
   const c = M.C(h.clube), T = h.temps.flatMap(x => [...x.tit, ...x.prem].map(n => faixa(n, x.ano)));
   return `<button class="lin on${nova ? ' nova' : ''}" data-h="${i}" aria-pressed="${vendo.h === i}" style="${cor(c)}"><span class="id">${h.idade}</span><span class="cl">${h.emp ? '<span title="Empréstimo">↳</span>' : ''}${escudo(c)}<span class="nm">${c.nome}<small>${campanha(h)}</small></span>${h.cai ? '<i class="seta" title="Rebaixado">↓</i>' : ''}${h.sobe ? '<i class="seta up" title="Acesso">↑</i>' : ''}</span><span class="ovr ${nivel(h.ovr)}" style="text-align:center">${h.ovr}</span><span class="s">${h.j}</span><span class="s">${gol() ? h.sg : h.g}</span><span class="s">${h.a}</span>${T.length ? `<span class="tits">${T.join('')}</span>` : ''}</button>`;
 }
+// Vitrine: todas as taças da carreira. "menos" são as que ainda vão chegar na comemoração.
+const premios = h => [...h.temps.flatMap(x => [...x.tit, ...(x.sel?.[1] === 'Campeão' ? [x.sel[0]] : []), ...x.prem].map(n => ({ n, ano: x.ano, clube: h.clube, selecao: x.sel?.[0] === n, premio: x.prem.includes(n) })))];
+function vitrine(menos = []) {
+  const t = {}; for (const p of S.hist.flatMap(premios)) t[p.n] = (t[p.n] || 0) + 1; for (const p of menos) t[p.n]--;
+  const l = Object.entries(t), n = l.reduce((s, x) => s + x[1], 0);
+  return `<section class="vitrine" aria-label="Vitrine de títulos">${n ? '' : `<p>${TACA}Vitrine vazia</p>`}${l.map(([k, q]) => `<span class="vt${q ? '' : ' falta'}" data-v="${esc(k)}" title="${k}">${trofeu(k)}<b>${q > 1 ? q : ''}</b></span>`).join('')}</section>`;
+}
+// Comemoração: cada taça cresce no meio da tela, espera e voa para a vitrine. Um toque pula para a próxima.
+const espera = (ms, pulo) => new Promise(r => { const t = setTimeout(r, ms); pulo.agora = () => { clearTimeout(t); r(); }; });
+async function comemora(l) {
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div'), pulo = {}; el.className = 'comemora'; el.setAttribute('role', 'status');
+  el.tabIndex = -1; el.onclick = () => pulo.agora?.(); el.onkeydown = e => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); pulo.agora?.(); } }; document.body.append(el); el.focus();
+  for (let i = 0; i < l.length && tela === 'jogo'; i++) {
+    const p = l[i], alvo = [...app.querySelectorAll('[data-v]')].find(x => x.dataset.v === p.n);
+    el.innerHTML = `<div class="palco"><div class="luz"></div><div class="grande">${trofeu(p.n)}</div><h2>${p.premio ? 'Prêmio individual' : 'É campeão!'}</h2><b>${p.n}</b><p>${p.selecao ? bandeira(M.pais(S.pais)) + M.pais(S.pais).nome : escudo(M.C(p.clube)) + M.C(p.clube).nome} · ${p.ano}</p></div><div class="passos">${l.length > 1 ? l.map((_, k) => `<i class="${k <= i ? 'ok' : ''}"></i>`).join('') : ''}</div><small>Toque para pular</small>`;
+    await espera(2600, pulo);
+    const g = el.querySelector('.grande');
+    if (alvo) {
+      const v = $('.vitrine').getBoundingClientRect(); if (v.top < 0 || v.bottom > innerHeight) $('.cartao').scrollIntoView({ block: 'start' });
+      alvo.classList.remove('falta'); $('.vitrine p')?.remove();
+      const a = g.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+      if (!calmo) { el.classList.add('voa'); g.style.transition = 'transform .7s cubic-bezier(.5,0,.3,1)'; g.style.transform = `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.height / a.height})`; alvo.style.opacity = 0; await espera(720, pulo); alvo.style.opacity = ''; }
+      const q = premiosAte(l, i, p.n); alvo.querySelector('b').textContent = q > 1 ? q : ''; alvo.classList.add('chegou'); el.classList.remove('voa');
+    }
+  }
+  el.remove();
+}
+const premiosAte = (l, i, n) => S.hist.flatMap(premios).filter(x => x.n === n).length - l.slice(i + 1).filter(x => x.n === n).length;
 // Painel com a classificação e as copas da temporada escolhida
 function painel() {
   const h = S.hist[vendo.h]; if (!h) return '<section class="painel vazio"><h2>Sua temporada</h2><p>Escolha um clube. A classificação e as copas aparecem aqui.</p></section>';
@@ -78,7 +107,7 @@ function festa() {
 function tabela(nova) {
   const n = M.anos(S), fim = S.pend.tipo === 'fim', p = M.pais(S.pais), L = S.hist.map((h, i) => linha(h, nova && i === S.hist.length - 1, i));
   if (!fim) L.push(`<div class="lin agora"><span class="id">${S.idade}</span><span class="cl"><span>${S.pend.tipo === 'evento' ? 'Decisão de carreira…' : 'Escolhendo clube…'}</span></span><span class="ovr ${nivel(Math.round(S.ovr))}" style="text-align:center">${Math.round(S.ovr)}</span></div>`);
-  if (n > 1 && !fim) for (let i = S.idade + n; i <= M.IDADE_FIM; i += n) L.push(`<div class="lin vazia"><span class="id">${i}</span></div>`);
+  if (n > 1 && !fim) for (let i = S.idade + n; i <= Math.min(M.IDADE_FIM, S.idade + n * 4); i += n) L.push(`<div class="lin vazia"><span class="id">${i}</span></div>`);
   return `<div class="lin cab"><span>Id.</span><span>Clube</span><span>OVR</span><span>Jogos</span><span>${gol() ? 'SG' : 'Gols'}</span><span>Ast</span></div>${L.join('')}<div class="lin ${S.sel.j ? 'on' : 'vazia'}" style="--c:${p.c1};--t:#09090b"><span class="id" style="background:none">${bandeira(p)}</span><span class="cl"><span class="nm">${p.nome}</span></span><span></span><span class="s">${S.sel.j}</span><span class="s">${gol() ? '' : S.sel.g}</span><span class="s">${S.sel.a}</span>${S.sel.tit.length ? `<span class="tits">${S.sel.tit.map(n => faixa(n)).join('')}</span>` : ''}</div>`;
 }
 function cartao() {
@@ -97,11 +126,11 @@ function decisao() {
   const T = p.modo === 'janela' && p.ops.length === 2 ? ['Proposta na mesa', 'Um clube quer contratar você. Aceite ou continue onde está.'] : { base: ['Convite da base', 'Três clubes querem você nas categorias de base. Escolha onde tudo começa.'], janela: ['Janela de transferências', 'Chegaram propostas. Aceite uma delas ou continue no seu clube.'], emprestimo: ['Proposta de empréstimo', 'Você pode sair para jogar mais ou recusar e brigar por espaço no seu clube.'], retorno: ['Fim do empréstimo', 'O período emprestado acabou. Decida onde jogar a próxima temporada.'], fim: ['Fim de contrato', 'O clube não vai renovar. Escolha seu próximo passo.'] }[p.modo];
   return `<section class="dec"><h2>${T[0]}</h2><p>${T[1]}</p><div class="cartas">${p.ops.map(cClube).join('')}</div></section>`;
 }
-const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map(([k, n]) => `<figure>${trofeu(k)}${n}x ${k}</figure>`).join('') || '<span>Nenhum título desta vez</span>';
-function jogo(nova) {
+const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map(([k, n], i) => `<figure style="--i:${i}">${trofeu(k)}${n}x ${k}</figure>`).join('') || '<span>Nenhum título desta vez</span>';
+function jogo(nova, menos) {
   if (S.pend.tipo === 'fim') { feitas = [...new Set([...feitas, ...S.pend.got])]; guarda(CH + '-conquistas', feitas); }
   if (nova || !S.hist[vendo.h]) vendo = { h: S.hist.length - 1, t: 9 };
-  app.innerHTML = `<div class="mesa"><div>${cartao()}${tabela(nova)}${festa()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  app.innerHTML = `<div class="mesa"><div>${cartao()}${vitrine(menos)}${tabela(nova)}${festa()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
 }
 
 // Janelas
@@ -124,7 +153,14 @@ function decide(b) {
   app.querySelectorAll('.carta').forEach(x => x.disabled = true); b.classList.add('foi');
   b.querySelectorAll('.ch').forEach(x => x.classList.toggle('nao', +x.dataset.k !== k));
   const sorteio = b.querySelectorAll('.ch').length > 1;
-  setTimeout(() => { travado = false; if (tela === 'jogo') { jogo(true); scrollTo(0, y); ($('.festa') || $('.dec')).scrollIntoView({ block: 'nearest' }); } }, sorteio ? 1400 : 350);
+  setTimeout(async () => {
+    if (tela === 'jogo') {
+      const l = premios(S.hist.at(-1)); jogo(true, l); scrollTo(0, y); app.inert = true;
+      try { if (l.length) await comemora(l); } finally { app.inert = false; }
+      if (tela === 'jogo') ($('.festa') || $('.dec')).scrollIntoView({ block: l.length ? 'center' : 'nearest', behavior: 'smooth' });
+    }
+    travado = false;
+  }, sorteio ? 1400 : 350);
 }
 document.addEventListener('click', e => {
   if (e.target === dlg) return dlg.close();
