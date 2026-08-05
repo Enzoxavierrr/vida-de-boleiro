@@ -55,6 +55,7 @@ const CONTINENTAIS = { SULA: ['Libertadores', 'Copa Sul-Americana'], EURO: ['Cha
 const TIRA_TEIMA = { SULA: 'Recopa Sul-Americana', EURO: 'Supercopa da UEFA' }, INTERCONTINENTAL = 'Copa Intercontinental';
 // Foto de cada taça, na pasta tacas/. Título sem foto aqui usa o desenho do jogo.
 const TACAS = {
+  'Olimpíadas': 'olimpiadas.png',
   'Premier League': 'premier-league.png',
   'Championship': 'championship.png',
   'Bundesliga': 'bundesliga.png',
@@ -80,17 +81,24 @@ const TACAS = {
   'Copa do Rei': 'copa-do-rei.png',
   'Copa da França': 'copa-da-franca.png',
   'Copa da Alemanha': 'copa-da-alemanha.png',
+  'Liga das Nações': 'liga-das-nacoes.png',
   'Campeonato Colombiano': 'campeonato-colombiano.png',
   'Copa América': 'copa-america.png',
+  'Copa Argentina': 'copa-argentina.png',
   'Libertadores': 'libertadores.png',
   'Eurocopa': 'eurocopa.png',
+  'Mundial de Clubes': 'mundial-de-clubes.png',
   'Copa da Itália': 'copa-da-italia.png',
+  'Supercopa da Itália': 'supercopa-da-italia.png',
+  'Taça de Portugal': 'taca-de-portugal.png',
   'Supercopa da Espanha': 'supercopa-da-espanha.png',
   'Supercopa da UEFA': 'supercopa-da-uefa.png',
   'Copa da Liga Inglesa': 'copa-da-liga-inglesa.png',
   'Community Shield': 'community-shield.png',
   'Campeonato Chileno': 'campeonato-chileno.png',
   'Campeonato Saudita': 'campeonato-saudita.png',
+  'Champions League da Ásia': 'champions-league-da-asia.png',
+  'Copa dos Campeões da Concacaf': 'copa-dos-campeoes-da-concacaf.png',
   'Copa Sul-Americana': 'copa-sul-americana.png',
   'Copa do Brasil': 'copa-do-brasil.png',
   'Conference League': 'conference-league.png',
@@ -103,9 +111,21 @@ const TACAS = {
   'Campeonato Cearense': 'campeonato-cearense.png',
   'Gauchão': 'gauchao.png',
   'Copa Intercontinental': 'copa-intercontinental.png',
-  'Supercopa do Chile': 'supercopa-do-chile.png'
+  'Supercopa do Chile': 'supercopa-do-chile.png',
+  'Campeonato Mineiro': 'campeonato-mineiro.png',
+  'Campeonato Paranaense': 'campeonato-paranaense.png',
+  'Paulistão': 'paulistao.png',
+  'Campeonato Pernambucano': 'campeonato-pernambucano.png'
 };
-const SELECOES = { SULA: 'Copa América', EURO: 'Eurocopa', NORTE: 'Copa Ouro', ASIA: 'Copa da Ásia' };
+// Prêmios individuais: o nome inteiro ou só a primeira palavra (Artilheiro da Copa do Mundo, Craque da LaLiga...)
+const PREMIOS = { 'Bola de Ouro': 'bola-de-ouro.png', 'Chuteira de Ouro': 'chuteira-de-ouro.png', Artilheiro: 'artilheiro.png', Craque: 'craque.png' };
+// Torneios de seleções. Copa do Mundo, Olimpíadas e Mundial Sub-20 valem para todos.
+const TORNEIOS_SELECAO = {
+  continental: { SULA: 'Copa América', EURO: 'Eurocopa', NORTE: 'Copa Ouro', ASIA: 'Copa da Ásia' },
+  anoContinental: { SULA: a => a % 4 === 0, EURO: a => a % 4 === 0, NORTE: a => a % 2 === 1, ASIA: a => a % 4 === 3 },
+  sub20: { SULA: 'Sul-Americano Sub-20', EURO: 'Europeu Sub-19' },
+  finalissima: ['SULA', 'EURO']           // campeões da Copa América e da Eurocopa jogam no ano seguinte
+};
 const ESTADUAIS = { SP: 'Paulistão', RJ: 'Campeonato Carioca', MG: 'Campeonato Mineiro', RS: 'Gauchão', PR: 'Campeonato Paranaense', SC: 'Campeonato Catarinense', BA: 'Campeonato Baiano', PE: 'Campeonato Pernambucano', CE: 'Campeonato Cearense', GO: 'Campeonato Goiano', PA: 'Campeonato Paraense', MT: 'Campeonato Mato-Grossense', AL: 'Campeonato Alagoano', RN: 'Campeonato Potiguar', PB: 'Campeonato Paraibano', SE: 'Campeonato Sergipano', AM: 'Campeonato Amazonense' };
 const NORDESTE = ['BA', 'PE', 'CE', 'AL', 'RN', 'PB', 'SE'];
 
@@ -582,7 +602,8 @@ const EVENTOS = [
 
 const CONQUISTAS = {
   fim: ['Fim de jogo', 'Terminar uma carreira'], liga: ['Campeão nacional', 'Ganhar um campeonato de primeira divisão'], liberta: ['Dono da América', 'Ganhar a Libertadores'], champions: ['Dono da Europa', 'Ganhar a Champions League'], mundo: ['Campeão do mundo', 'Ganhar a Copa do Mundo'], bola: ['O melhor de todos', 'Ganhar a Bola de Ouro'],
-  selecao: ['Convocado', 'Jogar pela sua seleção'], ovr90: ['Fora de série', 'Chegar a 90 de OVR'], g300: ['Goleador', 'Marcar 300 gols'], j700: ['Incansável', 'Fazer 700 jogos'], t10: ['Sala de troféus', 'Ganhar 10 títulos'], fiel: ['Fidelidade', 'Jogar a carreira inteira em um clube'], mala: ['Mala pronta', 'Jogar em 8 clubes'], mundo4: ['Volta ao mundo', 'Jogar em 5 países'], acesso: ['De volta à elite', 'Conquistar um acesso'], queda: ['Dias difíceis', 'Ser rebaixado']
+  selecao: ['Convocado', 'Jogar pela sua seleção'], ovr90: ['Fora de série', 'Chegar a 90 de OVR'], g300: ['Goleador', 'Marcar 300 gols'], j700: ['Incansável', 'Fazer 700 jogos'], t10: ['Sala de troféus', 'Ganhar 10 títulos'], fiel: ['Fidelidade', 'Jogar a carreira inteira em um clube'], mala: ['Mala pronta', 'Jogar em 8 clubes'], mundo4: ['Volta ao mundo', 'Jogar em 5 países'], acesso: ['De volta à elite', 'Conquistar um acesso'], queda: ['Dias difíceis', 'Ser rebaixado'],
+  chuteira: ['Pé calibrado', 'Ganhar a Chuteira de Ouro'], planeta: ['Dono do planeta', 'Ganhar o Mundial de Clubes'], artcopa: ['Goleador do mundo', 'Ser artilheiro da Copa do Mundo'], ouro: ['Medalha no peito', 'Ganhar o ouro olímpico'], amarelinha: ['Orgulho nacional', 'Ganhar 3 títulos pela seleção']
 };
 
-if (typeof module !== 'undefined') module.exports = { JOGO, PAISES, TORNEIOS, CONTINENTAIS, TIRA_TEIMA, INTERCONTINENTAL, TACAS, SELECOES, ESTADUAIS, NORDESTE, CLUBES, POSICOES, EVENTOS, CONQUISTAS };
+if (typeof module !== 'undefined') module.exports = { JOGO, PAISES, TORNEIOS, CONTINENTAIS, TIRA_TEIMA, INTERCONTINENTAL, TACAS, PREMIOS, TORNEIOS_SELECAO, ESTADUAIS, NORDESTE, CLUBES, POSICOES, EVENTOS, CONQUISTAS };

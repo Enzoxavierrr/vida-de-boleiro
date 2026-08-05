@@ -16,9 +16,8 @@ const camisa = p => `<svg class="camisa" viewBox="0 0 280 290" role="img" aria-l
 // Aparência de cada título: [desenho, cor]. O que não estiver aqui usa a taça comum.
 const TIT = { 'Libertadores': ['Cont', '#e8e8ef'], 'Copa Sul-Americana': ['Cont', '#8fb7ff'], 'Champions League': ['Champions', '#dfe8f5'], 'Europa League': ['Cont', '#ffb066'], 'Conference League': ['Cont', '#7fe0a8'], 'Champions League da Ásia': ['Champions', '#ffe08a'], 'Copa do Mundo': ['Mundo', '#ffd34d'], 'Bola de Ouro': ['Bola', '#ffcf33'], 'Artilheiro da temporada': ['Chuteira', '#ffb14a'], 'Luva de Ouro': ['Luva', '#ffe08a'] };
 for (const x of Object.values(TORNEIOS)) x.ligas.forEach((n, i) => TIT[n] = ['Liga', ['#f2c230', '#cbd5e1', '#d3925a'][i]]);
-for (const n of Object.values(SELECOES)) TIT[n] = ['Liga', '#7fe0c3'];
 function trofeu(k) {
-  if (TACAS[k]) return `<img class="tr foto" src="${img('tacas/' + TACAS[k])}" alt="${k}" title="${k}">`;
+  const f = M.foto(k); if (f) return `<img class="tr foto" src="${img('tacas/' + f)}" alt="${k}" title="${k}">`;
   const n = k, [tipo, c] = TIT[k] || ['Copa', '#d9c08a'], d = { Bola: '<circle cx="12" cy="9" r="7"/><path d="M8 18h8l1 5H7z"/>', Mundo: '<circle cx="12" cy="6" r="5"/><path d="M8 10Q12 13 16 10L14 19H10ZM7 20h10v3H7z"/>', Chuteira: '<path d="M3 8l5 1 4 5 8 1q2 1 2 4H3z"/><path d="M5 20h2v2H5zM10 20h2v2h-2zM17 20h2v2h-2z"/>', Luva: '<path d="M6 11V4h2.500v5h.6V2h2.500v7h.6V2h2.500v7h.6V4H18v11l-2 4H8l-3-5-2-3 2-1zM8 20h8v3H8z"/>', Cont: '<path d="M9 1h6l-1 3h-4zM7 5h10q1 7-3 9h-4Q6 12 7 5zM10.500 14h3v4h-3zM6 18h12v5H6z"/>', Champions: '<path d="M6 3h12l-1 8q-1 5-5 5t-5-5z"/><path d="M6 4Q1 5 3 10q1 3 4 3M18 4q5 1 3 6-1 3-4 3" fill="none" stroke-width="1.800"/><path d="M10.500 15h3l1 5h-5zM7 20h10v3H7z"/>' }[tipo] || '<path d="M6 2h12v6q0 6-6 7-6-1-6-7z"/><path d="M6 4H3q0 6 4 7M18 4h3q0 6-4 7" fill="none" stroke-width="1.600"/><path d="M11 14h2v4h-2zM7 18h10v4H7z"/>';
   return `<svg class="tr" viewBox="0 0 24 24" fill="${c}" stroke="${c}" stroke-width=".3" role="img" aria-label="${n}"><title>${n}</title>${d}</svg>`;
 }
@@ -53,11 +52,21 @@ function linha(h, nova, i) {
   return `<button class="lin on${nova ? ' nova' : ''}" data-h="${i}" aria-pressed="${vendo.h === i}" style="${cor(c)}"><span class="id">${h.idade}</span><span class="cl">${h.emp ? '<span title="Empréstimo">↳</span>' : ''}${escudo(c)}<span class="nm">${c.nome}<small>${campanha(h)}</small></span>${h.cai ? '<i class="seta" title="Rebaixado">↓</i>' : ''}${h.sobe ? '<i class="seta up" title="Acesso">↑</i>' : ''}</span><span class="ovr ${nivel(h.ovr)}" style="text-align:center">${h.ovr}</span><span class="s">${h.j}</span><span class="s">${gol() ? h.sg : h.g}</span><span class="s">${h.a}</span>${T.length ? `<span class="tits">${T.join('')}</span>` : ''}</button>`;
 }
 // Vitrine: todas as taças da carreira. "menos" são as que ainda vão chegar na comemoração.
-const premios = h => [...h.temps.flatMap(x => [...x.tit, ...(x.sel?.[1] === 'Campeão' ? [x.sel[0]] : []), ...x.prem].map(n => ({ n, ano: x.ano, clube: h.clube, selecao: x.sel?.[0] === n, premio: x.prem.includes(n) })))];
+const campeao = x => x.sels.filter(s => s[1] === 'Campeão').map(s => s[0]);
+const premios = h => h.temps.flatMap(x => [...x.tit, ...campeao(x), ...x.prem].map(n => ({ n, ano: x.ano, clube: h.clube, selecao: x.sels.some(s => n.endsWith(s[0])), premio: x.prem.includes(n) })));
+// Convocações que merecem aviso: a primeira de cada seleção e as grandes competições
+function convocacoes(h) {
+  const i = S.hist.indexOf(h), antes = new Set(S.hist.slice(0, i).flatMap(y => y.temps.map(x => x.conv)));
+  return h.temps.flatMap(x => { const g = x.sels.map(s => s[0]).filter(n => ['Copa do Mundo', 'Olimpíadas', ...Object.values(TORNEIOS_SELECAO.continental)].includes(n)), nova = x.conv && !antes.has(x.conv); antes.add(x.conv); return g.length ? g.map(n => ({ conv: x.conv, n, ano: x.ano })) : nova ? [{ conv: x.conv, ano: x.ano }] : []; });
+}
+const nomeSel = (conv, p = M.pais(S.pais)) => `Seleção ${conv === 'principal' ? '' : conv + ' '}· ${p.nome}`;
+// Artilharias e prêmios de craque dividem o mesmo troféu; o balão lista cada um.
+const grupo = n => (/^(Artilheiro|Craque) /.test(n) ? n.split(' ')[0] : n);
 function vitrine(menos = []) {
-  const t = {}; for (const p of S.hist.flatMap(premios)) t[p.n] = (t[p.n] || 0) + 1; for (const p of menos) t[p.n]--;
+  const t = {}, nomes = {}; for (const p of S.hist.flatMap(premios)) { const k = grupo(p.n); t[k] = (t[k] || 0) + 1; (nomes[k] ??= {})[p.n] = (nomes[k][p.n] || 0) + 1; } for (const p of menos) t[grupo(p.n)]--;
+  const balao = k => Object.entries(nomes[k]).map(([n, q]) => n + (q > 1 && n !== k ? ` ${q}x` : '')).join('<br>');
   const l = Object.entries(t), n = l.reduce((s, x) => s + x[1], 0);
-  return `<section class="vitrine" aria-label="Vitrine de títulos"><h2>Títulos</h2>${n ? '' : `<p>${TACA}Vitrine vazia</p>`}${l.map(([k, q]) => `<span class="vt${q ? '' : ' falta'}" data-v="${esc(k)}" tabindex="0">${trofeu(k).replace(/ title="[^"]*"|<title>.*?<\/title>/g, '')}<em>${k}</em><b>${q > 1 ? q + 'x' : ''}</b></span>`).join('')}</section>`;
+  return `<section class="vitrine" aria-label="Vitrine de títulos"><h2>Títulos</h2>${n ? '' : `<p>${TACA}Vitrine vazia</p>`}${l.map(([k, q]) => `<span class="vt${q ? '' : ' falta'}" data-v="${esc(k)}" tabindex="0">${trofeu(k).replace(/ title="[^"]*"|<title>.*?<\/title>/g, '')}<em>${balao(k)}</em><b>${q > 1 ? q + 'x' : ''}</b></span>`).join('')}</section>`;
 }
 // Comemoração: cada taça cresce no meio da tela, espera e voa para a vitrine. Um toque pula para a próxima.
 const espera = (ms, pulo) => new Promise(r => { const t = setTimeout(r, ms); pulo.agora = () => { clearTimeout(t); r(); }; });
@@ -65,7 +74,13 @@ async function comemora(l) {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div'), pulo = {}; el.className = 'comemora'; el.setAttribute('role', 'status');
   el.tabIndex = -1; el.onclick = () => pulo.agora?.(); el.onkeydown = e => { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); pulo.agora?.(); } }; document.body.append(el); el.focus();
   for (let i = 0; i < l.length && tela === 'jogo'; i++) {
-    const p = l[i], alvo = [...app.querySelectorAll('[data-v]')].find(x => x.dataset.v === p.n);
+    const p = l[i];
+    if (p.conv) {
+      const q = M.pais(S.pais);
+      el.innerHTML = `<div class="palco"><div class="luz"></div><div class="grande conv">${bandeira(q)}</div><h2>Você foi convocado!</h2><b>${p.n || (p.conv === 'principal' ? 'Primeira vez na seleção principal' : 'Seleção ' + p.conv)}</b><p>${p.n ? nomeSel(p.conv) : q.nome} · ${p.ano}</p></div><small>Toque para pular</small>`;
+      await espera(2100, pulo); continue;
+    }
+    const alvo = [...app.querySelectorAll('[data-v]')].find(x => x.dataset.v === grupo(p.n));
     el.innerHTML = `<div class="palco"><div class="luz"></div><div class="grande">${trofeu(p.n)}</div><h2>${p.premio ? 'Prêmio individual' : 'É campeão!'}</h2><b>${p.n}</b><p>${p.selecao ? bandeira(M.pais(S.pais)) + M.pais(S.pais).nome : escudo(M.C(p.clube)) + M.C(p.clube).nome} · ${p.ano}</p></div><div class="passos">${l.length > 1 ? l.map((_, k) => `<i class="${k <= i ? 'ok' : ''}"></i>`).join('') : ''}</div><small>Toque para pular</small>`;
     await espera(2600, pulo);
     const g = el.querySelector('.grande');
@@ -79,7 +94,7 @@ async function comemora(l) {
   }
   el.remove();
 }
-const premiosAte = (l, i, n) => S.hist.flatMap(premios).filter(x => x.n === n).length - l.slice(i + 1).filter(x => x.n === n).length;
+const premiosAte = (l, i, n) => S.hist.flatMap(premios).filter(x => grupo(x.n) === grupo(n)).length - l.slice(i + 1).filter(x => x.n && !x.conv && grupo(x.n) === grupo(n)).length;
 // Painel com a classificação e as copas da temporada escolhida
 function painel() {
   const h = S.hist[vendo.h]; if (!h) return '<section class="painel vazio"><h2>Sua temporada</h2><p>Escolha um clube. A classificação e as copas aparecem aqui.</p></section>';
@@ -87,19 +102,20 @@ function painel() {
   const J = x.pos === 1 ? ['bom', 'Campeão'] : d >= 3 ? ['bom', 'Acima do esperado'] : d <= -3 ? ['ruim', 'Abaixo do esperado'] : ['neutro', 'Dentro do esperado'];
   const zona = i => x.div > 1 && i < T.sobem ? 'z1' : x.div === 1 && i < T.vagas[0] ? 'z1' : x.div === 1 && T.vagas.length > 1 && i < T.vagas.at(-1) ? 'z2' : T.sobem && x.div < T.ligas.length && i >= n - T.sobem ? 'z3' : '';
   const cf = CONTINENTAIS[M.pais(M.C(h.clube).pais).conf], leg = [['z1', x.div > 1 ? 'Acesso' : cf[0]], ['z2', x.div === 1 && T.vagas.length > 1 && cf.slice(1).join(' e ')], ['z3', T.sobem && x.div < T.ligas.length && 'Rebaixamento']].filter(l => l[1]);
-  const fase = ([nome, f]) => `<li class="${f === 'Campeão' ? 'ok' : ''}">${f === 'Campeão' ? trofeu(nome) : '<i></i>'}<span>${nome}</span><b>${f}</b></li>`;
+  const fase = ([nome, f], ok = f === 'Campeão') => `<li class="${ok === true ? 'ok' : ''}">${ok === true ? trofeu(nome) : '<i></i>'}<span>${nome}</span><b>${f}</b></li>`;
   return `<section class="painel" id="painel"><header><h2>Temporada ${x.ano}</h2>${h.temps.length > 1 ? `<div class="abas">${h.temps.map((y, i) => `<button data-t="${i}" aria-pressed="${y === x}">${y.ano}</button>`).join('')}</div>` : ''}</header>
   <div class="res">${escudo(M.C(h.clube))}<div><b>${x.pos}º de ${n}</b><small>${x.liga}</small></div><span class="ch ${J[0]}">${J[1]}</span></div>
   <p>${x.sobe ? 'Conquistou o acesso. ' : x.cai ? 'Foi rebaixado. ' : ''}Pela força do elenco, o esperado era terminar em ${x.esp}º.${x.vaga ? ` Garantiu vaga: ${x.vaga}.` : ''}</p>
   <div class="tot"><div><small>Sua nota</small>${x.nota.toFixed(1).replace('.', ',')}</div><div><small>Jogos</small>${x.j}</div><div><small>${gol() ? 'SG' : 'Gols'}</small>${gol() ? x.sg : x.g}</div><div><small>Ast</small>${x.a}</div></div>
-  <h3>Copas e torneios</h3><ul class="copas">${[...x.copas, ...(x.sel ? [x.sel] : [])].map(fase).join('')}${x.prem.map(k => `<li class="ok">${trofeu(k)}<span>${k}</span><b>Prêmio</b></li>`).join('')}</ul>
+  ${x.conv ? `<h3>Seleção</h3><ul class="copas"><li class="cv">${bandeira(M.pais(S.pais))}<span>Convocado para a seleção ${x.conv}</span><b></b></li>${x.sels.map(s => fase([s[0], s[1] + (gol() ? '' : ` · ${s[2]} ${s[2] === 1 ? 'gol' : 'gols'}`)], s[1] === 'Campeão')).join('')}</ul>` : ''}
+  <h3>Copas e torneios</h3><ul class="copas">${x.copas.map(c => fase(c)).join('')}${x.prem.map(k => `<li class="ok">${trofeu(k)}<span>${k}</span><b>Prêmio</b></li>`).join('')}</ul>
   <h3>${x.liga}</h3><table class="clas"><thead><tr><th>#</th><th>Clube</th><th>P</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${x.tab.map((l, i) => `<tr class="${zona(i)}${l[0] === h.clube ? ' eu' : ''}"><td>${i + 1}</td><td><span>${escudo(M.C(l[0]))}${M.C(l[0]).nome}</span></td><td><b>${l[1]}</b></td><td>${l[2]}</td><td>${l[3]}</td><td>${l[4]}</td><td>${l[5] > 0 ? '+' : ''}${l[5]}</td></tr>`).join('')}</tbody></table>
   <div class="leg">${leg.map(l => `<span class="${l[0]}">${l[1]}</span>`).join('')}</div></section>`;
 }
 // Aviso grande quando o último período teve título, acesso ou queda
 function festa() {
   const h = S.hist.at(-1); if (!h) return ''; const c = M.C(h.clube), T = [];
-  for (const x of h.temps) { for (const n of x.tit) T.push([n, x.ano]); if (x.sel?.[1] === 'Campeão') T.push([x.sel[0], x.ano]); }
+  for (const x of h.temps) { for (const n of x.tit) T.push([n, x.ano]); for (const n of campeao(x)) T.push([n, x.ano]); }
   const mov = h.temps.filter(x => x.sobe || x.cai).map(x => `${x.ano}: ${x.sobe ? 'subiu para' : 'caiu para'} ${curta(TORNEIOS[c.pais].ligas[x.div - 1 + (x.sobe ? -1 : 1)])}`);
   if (!T.length && !mov.length) return '';
   return `<section class="festa${T.length ? '' : ' so'}${T.length || h.temps.some(x => x.sobe) ? '' : ' ruim'}" role="status">${escudo(c)}<div><h2>${T.length ? 'É campeão!' : h.temps.some(x => x.sobe) ? 'Acesso garantido' : 'Rebaixado'}</h2>${T.length ? `<ul>${T.map(([n, a]) => `<li>${trofeu(n)}<span>${n}</span><em>${a}</em></li>`).join('')}</ul>` : ''}${mov.length ? `<p>${mov.join('. ')}</p>` : ''}</div></section>`;
@@ -145,22 +161,33 @@ const texto = () => { const t = M.totais(S); return `${S.nome} #${S.num} ${S.pos
 const TELAS = { inicio, pais: tPais, identidade: tIdent, posicao: tPos, jogo };
 const desenha = x => TELAS[tela](x);
 const vai = t => { tela = t; app.className = t; vendo = { h: S ? S.hist.length - 1 : -1, t: 9 }; desenha(); scrollTo(0, 0); };
+// Roleta dos eventos: a luz sobe e desce entre as opções, vai freando e para no resultado
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+async function roleta(ops, k) {
+  if (ops.length < 2) return pausa(350);
+  const n = ops.length, ciclo = [...ops.keys(), ...[...ops.keys()].slice(1, -1).reverse()], fim = ops.findIndex(x => +x.dataset.k === k);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let passos = 15 + Math.floor(Math.random() * 3); while (ciclo[passos % ciclo.length] !== fim) passos++;
+    for (let i = 0; i <= passos; i++) { ops.forEach((x, j) => x.classList.toggle('gira', j === ciclo[i % ciclo.length])); await pausa(60 + 300 * (i / passos) ** 3); }
+  }
+  ops.forEach((x, j) => { x.classList.remove('gira'); x.classList.add(j === fim ? 'caiu' : 'nao'); });
+  return pausa(1000);
+}
 function decide(b) {
   if (travado) return;
   const i = +b.dataset.i, ev = S.pend.tipo === 'evento', y = scrollY; let k = -1;
   if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i);
   guarda(CH, S); travado = true;
   app.querySelectorAll('.carta').forEach(x => x.disabled = true); b.classList.add('foi');
-  b.querySelectorAll('.ch').forEach(x => x.classList.toggle('nao', +x.dataset.k !== k));
-  const sorteio = b.querySelectorAll('.ch').length > 1;
-  setTimeout(async () => {
+  (async () => {
+    await roleta([...b.querySelectorAll('.ch')], k);
     if (tela === 'jogo') {
-      const l = premios(S.hist.at(-1)); jogo(true, l); scrollTo(0, y); app.inert = true;
+      const h = S.hist.at(-1), t = premios(h), l = [...convocacoes(h), ...t]; jogo(true, t); scrollTo(0, y); app.inert = true;
       try { if (l.length) await comemora(l); } finally { app.inert = false; }
       if (tela === 'jogo') ($('.festa') || $('.dec')).scrollIntoView({ block: l.length ? 'center' : 'nearest', behavior: 'smooth' });
     }
     travado = false;
-  }, sorteio ? 1400 : 350);
+  })();
 }
 document.addEventListener('click', e => {
   if (e.target === dlg) return dlg.close();
@@ -194,6 +221,12 @@ document.addEventListener('input', e => {
 });
 $('#inicio').innerHTML = TACA + `<span>${esc(JOGO.nome)}</span>`;
 if (S && (S.v !== 2 || !S.pend)) S = null;
+// Carreiras salvas antes: passa a seleção para o formato novo e tira torneios sem foto
+if (S) for (const h of S.hist) {
+  for (const x of h.temps) { x.sels ??= x.sel ? [[...x.sel, 0]] : []; delete x.sel; if (x.sels.length) x.conv ??= 'principal'; x.sels = x.sels.filter(s => M.foto(s[0])); x.copas = x.copas.filter(c => M.foto(c[0])); x.tit = x.tit.filter(M.foto); x.prem = x.prem.filter(M.foto); }
+  h.tit = h.temps.flatMap(x => x.tit); h.prem = h.temps.flatMap(x => x.prem);
+}
+if (S) S.sel.tit = S.sel.tit.filter(M.foto);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, F, tela }));
 const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; desenha(); };
 hot?.ready ? hot.ready(liga) : liga(hot?.data);

@@ -18,7 +18,10 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 
 - **442 clubes de 15 países**, com escudos e cores.
 - **Campeonatos simulados jogo a jogo**, com classificação completa, acesso, rebaixamento e vagas continentais.
-- **Títulos com nome e ano**: Séries A, B e C, Copa do Brasil, estaduais, Copa do Nordeste, Libertadores, Champions League, copas nacionais e torneios de seleções.
+- **Títulos com foto da taça**: Séries A e B, Copa do Brasil, estaduais, Copa do Nordeste, Libertadores, Champions League, Mundial de Clubes e copas nacionais.
+- **Seleção**: convocações para a base, as Olimpíadas e a principal, com Copa do Mundo, Copa América, Eurocopa e Liga das Nações.
+- **Prêmios individuais**: Bola de Ouro, Chuteira de Ouro, artilharias e craque de cada competição.
+- **Roleta**: nas decisões com mais de um resultado possível, a luz corre entre as opções até parar.
 - **Comemoração e vitrine**: cada taça aparece na tela e vai para a vitrine, que acompanha a carreira inteira.
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
 - **12 eventos de carreira**, com as chances de cada resultado à vista.
@@ -75,7 +78,7 @@ número | nome | país | divisão | força | cor | estado (só no Brasil)
 
 **Campeonato:** divisões, copas e vagas de cada país ficam em `TORNEIOS`.
 
-**Taça:** a lista `TACAS` liga o nome do título a uma imagem da pasta `tacas/`. Sem imagem, o jogo usa um desenho.
+**Taça:** a lista `TACAS` liga o nome do título a uma imagem da pasta `tacas/`. Torneio sem imagem fica fora do jogo: para incluir um, coloque a foto na pasta e o nome na lista. Os prêmios individuais ficam em `PREMIOS`, e os torneios de seleção em `TORNEIOS_SELECAO`.
 
 ## Testar
 
@@ -104,6 +107,12 @@ O site está na Vercel e é atualizado a cada commit na branch `main`.
 - Inspirado no [Copero](https://copero.com.ar/).
 - Lista de times e escudos: ESPN, dezembro de 2026.
 - Fotos das taças: [TheSportsDB](https://www.thesportsdb.com/).
+- Fotos dos prêmios, do Wikimedia Commons, com o fundo recortado:
+  - Bola de Ouro: [Camp Nou Experience (Ank Kumar, INFOSYS) 02](https://commons.wikimedia.org/wiki/File:Camp_Nou_Experience_%28Ank_Kumar,_INFOSYS%29_02.jpg), de Ank Kumar, CC BY-SA 4.0.
+  - Chuteira de Ouro: [2011 ESM European Golden Shoe Award CR7 Museum](https://commons.wikimedia.org/wiki/File:2011_ESM_European_Golden_Shoe_Award_CR7_Museum.jpg), de Tkotw12, CC BY-SA 4.0.
+  - Artilheiro: [Messi's Golden Shoe (51937265513)](https://commons.wikimedia.org/wiki/File:Messi%27s_Golden_Shoe_%2851937265513%29.jpg), de Radek Kucharski from Warsaw, Poland, CC BY 2.0.
+  - Craque (placa desfocada): [Cristiano Ronaldo's 2008 Ballon d'Or trophy, Real Madrid Museum, Santiago Bernabéu, Madrid, Spain (Ank Kumar, Infosys Limited) 01](https://commons.wikimedia.org/wiki/File:Cristiano_Ronaldo%27s_2008_Ballon_d%27Or_trophy,_Real_Madrid_Museum,_Santiago_Bernab%C3%A9u,_Madrid,_Spain_%28Ank_Kumar,_Infosys_Limited%29_01.jpg), de Ank Kumar, CC BY-SA 4.0.
+  - Medalha olímpica: [Médailles - JO Rio 2016](https://commons.wikimedia.org/wiki/File:M%C3%A9dailles_-_JO_Rio_2016.jpg), de Renhour48, CC0.
 - Bandeiras: [flag-icons](https://github.com/lipis/flag-icons), licença MIT.
 
 Nomes e escudos pertencem aos respectivos clubes e servem só para identificá-los. O projeto não tem vínculo com clubes, ligas ou federações.
