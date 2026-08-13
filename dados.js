@@ -603,7 +603,7 @@ const EVENTOS = [
 
 const CONQUISTAS = {
   fim: ['Fim de jogo', 'Terminar uma carreira'], liga: ['Campeão nacional', 'Ganhar um campeonato de primeira divisão'], liberta: ['Dono da América', 'Ganhar a Libertadores'], champions: ['Dono da Europa', 'Ganhar a Champions League'], mundo: ['Campeão do mundo', 'Ganhar a Copa do Mundo'], bola: ['O melhor de todos', 'Ganhar a Bola de Ouro'],
-  selecao: ['Convocado', 'Jogar pela sua seleção'], ovr90: ['Fora de série', 'Chegar a 90 de OVR'], g300: ['Goleador', 'Marcar 300 gols'], j700: ['Incansável', 'Fazer 700 jogos'], t10: ['Sala de troféus', 'Ganhar 10 títulos'], fiel: ['Fidelidade', 'Jogar a carreira inteira em um clube'], mala: ['Mala pronta', 'Jogar em 8 clubes'], mundo4: ['Volta ao mundo', 'Jogar em 5 países'], acesso: ['De volta à elite', 'Conquistar um acesso'], queda: ['Dias difíceis', 'Ser rebaixado'],
+  selecao: ['Convocado', 'Jogar pela sua seleção'], ovr90: ['Fora de série', 'Chegar a 90 de OVR'], g300: ['Goleador', 'Marcar 300 gols'], j700: ['Incansável', 'Fazer 700 jogos'], t10: ['Sala de troféus', 'Ganhar 10 títulos'], fiel: ['Fidelidade', 'Jogar 6 temporadas seguidas no mesmo clube'], mala: ['Mala pronta', 'Jogar em 8 clubes'], mundo4: ['Volta ao mundo', 'Jogar em 5 países'], acesso: ['De volta à elite', 'Conquistar um acesso'], queda: ['Dias difíceis', 'Ser rebaixado'],
   chuteira: ['Pé calibrado', 'Ganhar a Chuteira de Ouro'], planeta: ['Dono do planeta', 'Ganhar o Mundial de Clubes'], artcopa: ['Goleador do mundo', 'Ser artilheiro da Copa do Mundo'], ouro: ['Medalha no peito', 'Ganhar o ouro olímpico'], amarelinha: ['Orgulho nacional', 'Ganhar 3 títulos pela seleção']
 };
 
