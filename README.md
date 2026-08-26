@@ -12,7 +12,8 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 2. Crie o jogador: país, nome, número, perna dominante e posição.
 3. Assine com um dos três clubes que querem você na base.
 4. Responda às propostas, aos empréstimos e aos imprevistos. Eles são sorteados, e você sempre pode recusar um empréstimo.
-5. Aposente-se e compartilhe o resumo.
+5. A partir dos 36 anos, decida a cada janela se ainda dá para jogar. O limite é 45.
+6. Aposente-se e compartilhe o resumo.
 
 ## O que tem no jogo
 
