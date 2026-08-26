@@ -106,11 +106,27 @@ function painel() {
   return `<section class="painel" id="painel"><header><h2>Temporada ${x.ano}</h2>${h.temps.length > 1 ? `<div class="abas">${h.temps.map((y, i) => `<button data-t="${i}" aria-pressed="${y === x}">${y.ano}</button>`).join('')}</div>` : ''}</header>
   <div class="res">${escudo(M.C(h.clube))}<div><b>${x.pos}º de ${n}</b><small>${x.liga}</small></div><span class="ch ${J[0]}">${J[1]}</span></div>
   <p>${x.sobe ? 'Conquistou o acesso. ' : x.cai ? 'Foi rebaixado. ' : ''}Pela força do elenco, o esperado era terminar em ${x.esp}º.${x.vaga ? ` Garantiu vaga: ${x.vaga}.` : ''}</p>
-  <div class="tot"><div><small>Sua nota</small>${x.nota.toFixed(1).replace('.', ',')}</div><div><small>Jogos</small>${x.j}</div><div><small>${gol() ? 'SG' : 'Gols'}</small>${gol() ? x.sg : x.g}</div><div><small>Ast</small>${x.a}</div></div>
+  <div class="tot">${[['Sua nota', x.nota.toFixed(1).replace('.', ',')], ['Jogos', x.j], gol() ? ['SG', x.sg] : ['Gols', x.g], ['Ast', x.a]].map(([t, v]) => `<div><small>${t}</small><span class="num">${v}</span></div>`).join('')}</div>
   ${x.conv ? `<h3>Seleção</h3><ul class="copas"><li class="cv">${bandeira(M.pais(S.pais))}<span>Convocado para a seleção ${x.conv}</span><b></b></li>${x.sels.map(s => fase([s[0], s[1] + (gol() ? '' : ` · ${s[2]} ${s[2] === 1 ? 'gol' : 'gols'}`)], s[1] === 'Campeão')).join('')}</ul>` : ''}
   <h3>Copas e torneios</h3><ul class="copas">${x.copas.map(c => fase(c)).join('')}${x.prem.map(k => `<li class="ok">${trofeu(k)}<span>${k}</span><b>Prêmio</b></li>`).join('')}</ul>
   <h3>${x.liga}</h3><table class="clas"><thead><tr><th>#</th><th>Clube</th><th>P</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${x.tab.map((l, i) => `<tr class="${zona(i)}${l[0] === h.clube ? ' eu' : ''}"><td>${i + 1}</td><td><span>${escudo(M.C(l[0]))}${M.C(l[0]).nome}</span></td><td><b>${l[1]}</b></td><td>${l[2]}</td><td>${l[3]}</td><td>${l[4]}</td><td>${l[5] > 0 ? '+' : ''}${l[5]}</td></tr>`).join('')}</tbody></table>
   <div class="leg">${leg.map(l => `<span class="${l[0]}">${l[1]}</span>`).join('')}</div></section>`;
+}
+// Números do painel correm do valor da temporada anterior até o da nova
+const lidos = () => [...app.querySelectorAll('.painel .num')].map(x => +x.textContent.replace(',', '.'));
+let corrida = 0;
+function corre(de) {
+  const eu = ++corrida, els = [...app.querySelectorAll('.painel .num')], ate = lidos();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const casas = els.map(x => (x.textContent.includes(',') ? 1 : 0)), dura = 900; let t0 = performance.now();
+  const poe = p => els.forEach((x, i) => x.textContent = ((de[i] || 0) + (ate[i] - (de[i] || 0)) * p).toFixed(casas[i]).replace('.', ','));
+  const quadro = t => {
+    if (eu !== corrida || !els[0]?.isConnected) return;
+    const y = els[0].getBoundingClientRect().top; if (y < 0 || y > innerHeight - 40) t0 = t; // no celular, espera a página rolar até aqui
+    const p = Math.min(1, Math.max(0, (t - t0) / dura)); poe(1 - (1 - p) ** 3);
+    if (p < 1) requestAnimationFrame(quadro); else els.forEach((x, i) => { if (ate[i] !== (de[i] || 0)) x.classList.add('bate'); });
+  };
+  poe(0); requestAnimationFrame(quadro);
 }
 // Aviso grande quando o último período teve título, acesso ou queda
 function festa() {
@@ -182,7 +198,7 @@ function decide(b) {
   (async () => {
     await roleta([...b.querySelectorAll('.ch')], k);
     if (tela === 'jogo') {
-      const h = S.hist.at(-1), t = premios(h), l = [...convocacoes(h), ...t]; jogo(true, t); scrollTo(0, y); app.inert = true;
+      const h = S.hist.at(-1), t = premios(h), l = [...convocacoes(h), ...t], antes = lidos(); jogo(true, t); if (!l.length && innerWidth >= 1100) corre(antes); scrollTo(0, y); app.inert = true;
       try { if (l.length) await comemora(l); } finally { app.inert = false; }
       if (tela === 'jogo') ($('.festa') || $('.dec')).scrollIntoView({ block: l.length ? 'center' : 'nearest', behavior: 'smooth' });
     }
@@ -195,8 +211,9 @@ document.addEventListener('click', e => {
   if (b.id === 'inicio') return vai('inicio');
   if (d.i) return decide(b);
   if (d.h || d.t) {
+    const antes = lidos();
     if (d.h) { vendo = { h: +d.h, t: 9 }; app.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', x === b)); } else vendo.t = +d.t;
-    $('aside').innerHTML = painel(); if (d.h) $('#painel').scrollIntoView({ block: innerWidth < 1100 ? 'start' : 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); else $(`[data-t="${d.t}"]`).focus(); return;
+    $('aside').innerHTML = painel(); corre(antes); if (d.h) { if (innerWidth < 1100) $('#painel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } else $(`[data-t="${d.t}"]`).focus(); return;
   }
   if (d.ritmo) { F.ritmo = d.ritmo; return inicio(); }
   if (d.pais) { F.pais = d.pais; app.querySelectorAll('[data-pais]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#vai').disabled = false; return; }
