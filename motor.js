@@ -4,23 +4,11 @@ const Motor = (() => {
   const r = (a = 0, b = 1) => a + Math.random() * (b - a), int = (a, b) => Math.floor(r(a, b + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), nor = s => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73 * s;
   const mapa = new Map(D.CLUBES.map(c => [c.id, c])), C = id => mapa.get(id), pais = id => D.PAISES.find(p => p.id === id);
-  // Cada carreira tem o seu futebol: as forças de cada divisão são sorteadas entre os clubes dela.
-  // S.forca guarda o sorteio; c.base é a força real, de dados.js. usa(S) roda antes de qualquer conta.
-  for (const c of D.CLUBES) c.base = c.forca;
-  const usa = S => { for (const c of D.CLUBES) c.forca = S.forca?.[c.id] ?? c.base; };
-  // Entrega as forças de um grupo de clubes na ordem dada: o primeiro fica com a maior
-  // degrau separa os três primeiros, para o líder ser mesmo o primeiro favorito
-  const reparte = (S, ids, degrau = 0) => { const f = ids.map(id => C(id).forca).sort((a, b) => b - a); if (degrau) for (let i = 1; i < f.length; i++) f[i] = Math.min(f[i], f[i - 1] - (i < 3 ? degrau : 0)); ids.forEach((id, i) => S.forca[id] = C(id).forca = f[i]); };
-  const embaralha = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  function sorteiaForcas(S) {
-    S.forca = {}; S.ligas = []; usa(S);
-    for (const p in D.TORNEIOS) D.TORNEIOS[p].ligas.forEach((_, i) => reparte(S, embaralha(D.CLUBES.filter(c => c.pais === p && c.div === i + 1).map(c => c.id))));
-  }
   const div = (S, id) => S.div[id] || C(id).div;
   const liga = (S, id) => D.TORNEIOS[C(id).pais].ligas[div(S, id) - 1];
   const IDADE_PARAR = 36, IDADE_FIM = 45;   // a partir de quando você pode parar, e o limite do jogo
-  // Gigantes da Europa: os de sempre e os favoritos desta carreira (força 86 ou mais). Passam a procurar você a partir de 78 de OVR.
-  const OVR_GIGANTE = 78, gigante = c => (c.forca >= 86 || c.base >= 86) && pais(c.pais).conf === 'EURO';
+  // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 78 de OVR.
+  const OVR_GIGANTE = 78, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
 
   const vaga = (S, id) => clamp(S.idade <= 18 ? .62 + (S.ovr - C(id).forca) * .024 : .6 + (S.ovr - C(id).forca) * .055, S.ovr >= OVR_GIGANTE - 1 && gigante(C(id)) ? .4 : .1, .95);
   const valor = S => 1e5 * Math.exp((S.ovr - 50) * .165) * (S.idade < 24 ? 1.2 : S.idade < 30 ? 1 : S.idade < 33 ? .55 : S.idade < 36 ? .3 : .15);
@@ -28,7 +16,6 @@ const Motor = (() => {
 
   function nova(f) {
     const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(74 + 20 * Math.random() ** 1.4), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], idolo: Math.random() < D.JOGO.idolo ? 1 : 0, tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
-    sorteiaForcas(S);
     let l = D.CLUBES.filter(c => c.pais === S.pais && c.forca <= 78 && c.div <= 2 && !c.filial);
     if (l.length < 3) l = D.CLUBES.filter(c => c.pais === S.pais);
     const ops = []; while (ops.length < 3 && l.length) { const c = pick(l); l = l.filter(x => x !== c); ops.push({ id: c.id, tipo: 'assinar' }); }
@@ -42,14 +29,14 @@ const Motor = (() => {
   }
 
   function escolheOferta(S, i) {
-    usa(S); const o = S.pend.ops[i];
+    const o = S.pend.ops[i];
     if (o.tipo === 'parar') return encerra(S);
     if (o.tipo === 'emprestimo') S.emp = S.emp ?? S.clube; else if (o.tipo !== 'renovar') S.emp = null;
     S.clube = o.id; periodo(S);
   }
   // Devolve qual resultado saiu, para a tela destacar.
   function escolheEvento(S, i) {
-    usa(S); const e = D.EVENTOS.find(x => x.id === S.pend.id), op = e.ops[i]; let k = -1;
+    const e = D.EVENTOS.find(x => x.id === S.pend.id), op = e.ops[i]; let k = -1;
     if (op.sair) { S.clube = S.pend.sair; S.emp = null; }
     else {
       let n = Math.random() * 100; k = op.ef.length - 1;
@@ -152,11 +139,7 @@ const Motor = (() => {
     }
 
     x.tab = campeonato(l.map(q => dia(q, 1.8)), l.length >= 30 || d === 3 ? 1 : 2);
-    x.pos = x.tab.findIndex(q => q[0] === c.id) + 1;
-    // A primeira tabela que você joga em cada liga define os favoritos dela até o fim da carreira
-    if (S.forca && !S.ligas.includes(x.liga)) { S.ligas.push(x.liga); reparte(S, x.tab.map(q => q[0]), 1); x.nova = 1; }
-    if (S.forca) x.fav = [...l].sort((p, q) => q.forca - p.forca).slice(0, 2).map(q => q.id);
-    if (x.pos === 1) x.tit.push(x.liga);
+    x.pos = x.tab.findIndex(q => q[0] === c.id) + 1; if (x.pos === 1) x.tit.push(x.liga);
 
     let ganhouCopa = false;
     for (const nome of T.copas) if (joga(nome, (nome === 'Leagues Cup' ? D.CLUBES.filter(q => pais(q.pais).conf === 'NORTE') : doPais).map(q => dia(q, 3)))) ganhouCopa = true;
