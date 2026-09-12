@@ -176,7 +176,12 @@ const texto = () => { const t = M.totais(S); return `${S.nome} #${S.num} ${S.pos
 
 const TELAS = { inicio, pais: tPais, identidade: tIdent, posicao: tPos, jogo };
 const desenha = x => TELAS[tela](x);
-const vai = t => { tela = t; app.className = t; vendo = { h: S ? S.hist.length - 1 : -1, t: 9 }; desenha(); scrollTo(0, 0); };
+// Menu do header. "Carreira" só aparece quando há uma carreira salva.
+function menu() {
+  const l = [['inicio', 'Início', tela === 'inicio'], ...(S ? [['continuar', 'Carreira', tela === 'jogo']] : []), ['pais', 'Nova<span> carreira</span>', ['pais', 'identidade', 'posicao'].includes(tela)], ['conquistas', 'Conquistas', false]];
+  $('#menu').innerHTML = l.map(([a, n, on]) => `<button data-a="${a}"${on ? ' aria-current="page"' : ''}>${n}</button>`).join('');
+}
+const vai = t => { tela = t; app.className = t; menu(); vendo = { h: S ? S.hist.length - 1 : -1, t: 9 }; desenha(); scrollTo(0, 0); };
 // Roleta dos eventos: a luz sobe e desce entre as opções, vai freando e para no resultado
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 async function roleta(ops, k) {
@@ -209,6 +214,7 @@ document.addEventListener('click', e => {
   if (e.target === dlg) return dlg.close();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'inicio') return vai('inicio');
+  if (b.getAttribute('aria-current')) return scrollTo({ top: 0, behavior: 'smooth' }); // já está nessa tela
   if (d.i) return decide(b);
   if (d.h || d.t) {
     const antes = lidos();
@@ -245,6 +251,6 @@ if (S) for (const h of S.hist) {
 }
 if (S) S.sel.tit = S.sel.tit.filter(M.foto);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, F, tela }));
-const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; desenha(); };
+const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; menu(); desenha(); };
 hot?.ready ? hot.ready(liga) : liga(hot?.data);
 }
