@@ -242,7 +242,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'nome') { F.nome = e.target.value; $('#cnome').textContent = (F.nome || 'SOBRENOME').toUpperCase(); }
   if (e.target.id === 'num') { F.num = e.target.value = e.target.value.replace(/\D/g, ''); $('#cnum').textContent = F.num; }
 });
-$('#inicio').innerHTML = TACA + `<span>${esc(JOGO.nome)}</span>`;
+$('#inicio').innerHTML = `<img src="${img('logo.svg')}" alt="" width="30" height="30"><span>${esc(JOGO.nome)}</span>`;
 if (S && (S.v !== 2 || !S.pend)) S = null;
 // Carreiras salvas antes: passa a seleção para o formato novo e tira torneios sem foto
 if (S) for (const h of S.hist) {

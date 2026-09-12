@@ -9,7 +9,7 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 html { scroll-padding-top: 68px }
 .topo { position: sticky; top: 0; z-index: 5; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: max(24px, (100% - 1152px) / 2); background: #09090be6; backdrop-filter: blur(12px); border-bottom: 1px solid var(--linha) }
 #menu { display: flex; gap: 4px } #menu button { min-height: 40px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--suave); white-space: nowrap; transition: color .15s, background .15s } #menu button:hover { color: var(--texto) } #menu [aria-current] { background: var(--painel2); color: var(--texto) }
-.topo #inicio { padding: 0; white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: -.03em; display: flex; gap: 9px; align-items: center; min-height: 44px } .topo svg { width: 25px; flex: none }
+.topo #inicio { padding: 0; white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: -.03em; display: flex; gap: 9px; align-items: center; min-height: 44px } .topo img { flex: none }
 #app { max-width: 740px; margin: auto; padding: 24px 24px 40px }
 .bt { min-height: 48px; border-radius: 99px; font-weight: 700; padding: 0 28px; width: 100% } .bt.a { background: var(--texto); color: var(--fundo) } .bt.b { border: 1px solid var(--texto) } .bt:hover { opacity: .88 } .bt:disabled { opacity: .45; cursor: default }
 

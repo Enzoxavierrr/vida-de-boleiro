@@ -1,3 +1,5 @@
+<img src="favicon.svg" alt="Logo do Vida de Boleiro" width="88">
+
 # Vida de Boleiro
 
 Simulador de carreira de jogador de futebol, em português e direto no navegador. Você começa na base aos 16 anos, escolhe clubes, toma decisões dentro e fora de campo e descobre até onde chega antes de pendurar as chuteiras.
@@ -51,6 +53,7 @@ Abra <http://localhost:4174>.
 | `dados.js` | Textos, países, clubes, campeonatos, posições, eventos e conquistas |
 | `motor.js` | Regras da simulação, sem nada de tela |
 | `app.js` | Telas e interação |
+| `logo.svg`, `favicon.svg` | Logo do header e versão pequena para a aba do navegador |
 | `estilo.css` | Visual; as cores principais ficam no começo do arquivo |
 | `escudos/`, `bandeiras/`, `tacas/` | Imagens dos clubes, países e troféus |
 | `teste.js` | Simulação em massa para conferir regras e equilíbrio |
