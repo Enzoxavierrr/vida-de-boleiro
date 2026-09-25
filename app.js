@@ -186,12 +186,27 @@ const texto = () => { const t = M.totais(S); return `${S.nome} #${S.num} ${S.pos
 
 const TELAS = { inicio, pais: tPais, identidade: tIdent, posicao: tPos, jogo };
 const desenha = x => TELAS[tela](x);
+// Imagem que falhou: some com o ícone quebrado e tenta de novo, esperando um pouco mais a cada vez
+document.addEventListener('error', e => {
+  const x = e.target; if (x.tagName !== 'IMG' || x.src.startsWith('data:')) return;
+  const n = +(x.dataset.vez || 0); x.style.visibility = 'hidden'; if (n >= 5) return;
+  x.dataset.vez = n + 1; setTimeout(() => { x.src = x.src.split('?')[0] + '?v=' + (n + 1); }, 200 * 2 ** n);
+}, true);
+document.addEventListener('load', e => { if (e.target.dataset?.vez) e.target.style.visibility = ''; }, true);
+// Troca de tela: espera as imagens que aparecem primeiro (no máximo 0,8 s) e então mostra tudo junto
+let troca = 0;
+async function aparece() {
+  const eu = ++troca; app.classList.add('some'); app.classList.remove('surge');
+  const l = [...app.querySelectorAll('img')].filter(x => !(x.complete && x.naturalWidth) && x.getBoundingClientRect().top < innerHeight);
+  await Promise.race([Promise.all(l.map(x => new Promise(r => x.addEventListener('load', r, { once: true })))), new Promise(r => setTimeout(r, 800))]);
+  if (eu === troca) { app.classList.remove('some'); app.classList.add('surge'); }
+}
 // Menu do header. "Carreira" só aparece quando há uma carreira salva.
 function menu() {
   const l = [['inicio', 'Início', tela === 'inicio'], ...(S ? [['continuar', 'Carreira', tela === 'jogo']] : []), ['pais', 'Nova<span> carreira</span>', ['pais', 'identidade', 'posicao'].includes(tela)], ['conquistas', 'Conquistas', false]];
   $('#menu').innerHTML = l.map(([a, n, on]) => `<button data-a="${a}"${on ? ' aria-current="page"' : ''}>${n}</button>`).join('');
 }
-const vai = t => { tela = t; app.className = t; menu(); vendo = { h: S ? S.hist.length - 1 : -1, t: 9 }; desenha(); scrollTo(0, 0); };
+const vai = t => { tela = t; app.className = t; menu(); vendo = { h: S ? S.hist.length - 1 : -1, t: 9 }; desenha(); scrollTo(0, 0); aparece(); };
 // Roleta dos eventos: a luz sobe e desce entre as opções, vai freando e para no resultado
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 async function roleta(ops, k) {
@@ -261,6 +276,6 @@ if (S) for (const h of S.hist) {
 }
 if (S) S.sel.tit = S.sel.tit.filter(M.foto);
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, F, tela }));
-const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; menu(); desenha(); };
+const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; menu(); desenha(); aparece(); };
 hot?.ready ? hot.ready(liga) : liga(hot?.data);
 }
