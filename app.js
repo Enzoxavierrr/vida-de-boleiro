@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#janela'), M = Motor, CH = 'simulador-carreira';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pega = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let S = pega(CH), feitas = pega(CH + '-conquistas') || [], tela = 'inicio', F = { pais: null, nome: '', num: 10, pe: 'Direita', pos: null, ritmo: 'intensa' }, busca = '', travado = false, vendo = { h: -1, t: 9 };
+let S = pega(CH), feitas = pega(CH + '-conquistas') || [], tela = 'inicio', F = { pais: null, nome: '', num: 10, pe: 'Direita', pos: null, ritmo: 'intensa' }, busca = '', travado = false, vendo = { h: -1, t: 9 }, corridaVista = 'art';
 
 // Desenhos
 const claro = h => parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5), 16) * .11 > 150;
@@ -51,7 +51,7 @@ function campanha(h) {
 const faixa = (n, ano) => `<span class="tit">${trofeu(n)}${n}${ano ? ` <em>${ano}</em>` : ''}</span>`;
 function linha(h, nova, i) {
   const c = M.C(h.clube), T = h.temps.flatMap(x => [...x.tit, ...x.prem].map(n => faixa(n, x.ano)));
-  return `<button class="lin on${nova ? ' nova' : ''}" data-h="${i}" aria-pressed="${vendo.h === i}" style="${cor(c)}"><span class="id">${h.idade}</span><span class="cl">${h.emp ? '<span title="Empréstimo">↳</span>' : ''}${escudo(c)}<span class="nm">${c.nome}<small>${campanha(h)}</small></span>${h.cai ? '<i class="seta" title="Rebaixado">↓</i>' : ''}${h.sobe ? '<i class="seta up" title="Acesso">↑</i>' : ''}</span><span class="ovr ${nivel(h.ovr)}" style="text-align:center">${h.ovr}</span><span class="s">${h.j}</span><span class="s">${gol() ? h.sg : h.g}</span><span class="s">${h.a}</span>${T.length ? `<span class="tits">${T.join('')}</span>` : ''}</button>`;
+  return `<button class="lin on${nova ? ' nova' : ''}" data-h="${i}" aria-pressed="${vendo.h === i}" style="${cor(c)}"><span class="id">${h.idade}</span><span class="cl">${h.emp ? '<span title="Empréstimo">↳</span>' : ''}${escudo(c)}<span class="nm">${c.nome}<small>${campanha(h)}<u class="nt ${notaDe(h) >= 7 ? 'boa' : notaDe(h) < 6 ? 'ma' : ''}">${notaDe(h).toFixed(1).replace('.', ',')}</u></small></span>${h.cai ? '<i class="seta" title="Rebaixado">↓</i>' : ''}${h.sobe ? '<i class="seta up" title="Acesso">↑</i>' : ''}</span><span class="ovr ${nivel(h.ovr)}" style="text-align:center">${h.ovr}</span><span class="s"><b>${h.j}</b></span><span class="s${recorde(h) ? ' rec' : ''}"${recorde(h) ? ' title="Sua melhor temporada"' : ''}><b>${gol() ? h.sg : h.g}</b><small>${media(gol() ? h.sg : h.g, h.j)}</small></span><span class="s"><b>${h.a}</b></span>${T.length ? `<span class="tits">${T.join('')}</span>` : ''}</button>`;
 }
 // Vitrine: todas as taças da carreira. "menos" são as que ainda vão chegar na comemoração.
 const campeao = x => x.sels.filter(s => s[1] === 'Campeão').map(s => s[0]);
@@ -107,12 +107,67 @@ function painel() {
   const fase = ([nome, f], ok = f === 'Campeão') => `<li class="${ok === true ? 'ok' : ''}">${ok === true ? trofeu(nome) : '<i></i>'}<span>${nome}</span><b>${f}</b></li>`;
   return `<section class="painel" id="painel"><header><h2>Temporada ${x.ano}</h2>${h.temps.length > 1 ? `<div class="abas">${h.temps.map((y, i) => `<button data-t="${i}" aria-pressed="${y === x}">${y.ano}</button>`).join('')}</div>` : ''}</header>
   <div class="res">${escudo(M.C(h.clube))}<div><b>${x.pos}º de ${n}</b><small>${x.liga}</small></div><span class="ch ${J[0]}">${J[1]}</span></div>
-  <p>${x.sobe ? 'Conquistou o acesso. ' : x.cai ? 'Foi rebaixado. ' : ''}Pela força do elenco, o esperado era terminar em ${x.esp}º.${x.vaga ? ` Garantiu vaga: ${x.vaga}.` : ''}</p>
+  <p>${x.sobe ? 'Conquistou o acesso. ' : x.cai ? 'Foi rebaixado. ' : ''}${x.com ? `Sem você, o time era o ${x.esp}º em força. Com você, o esperado era ${x.com}º.` : `Pela força do elenco, o esperado era terminar em ${x.esp}º.`}${x.vaga ? ` Garantiu vaga: ${x.vaga}.` : ''}</p>
   <div class="tot">${[['Sua nota', x.nota.toFixed(1).replace('.', ',')], ['Jogos', x.j], gol() ? ['SG', x.sg] : ['Gols', x.g], ['Ast', x.a]].map(([t, v]) => `<div><small>${t}</small><span class="num">${v}</span></div>`).join('')}</div>
+  ${rankings(x)}
   ${x.conv ? `<h3>Seleção</h3><ul class="copas"><li class="cv">${bandeira(M.pais(S.pais))}<span>Convocado para a seleção ${x.conv}</span><b></b></li>${x.sels.map(s => fase([s[0], s[1] + (gol() ? '' : ` · ${s[2]} ${s[2] === 1 ? 'gol' : 'gols'}`)], s[1] === 'Campeão')).join('')}</ul>` : ''}
   <h3>Copas e torneios</h3><ul class="copas">${x.copas.map(c => fase(c)).join('')}${x.prem.map(k => `<li class="ok">${trofeu(k)}<span>${k}</span><b>Prêmio</b></li>`).join('')}</ul>
   <h3>${x.liga}</h3><table class="clas"><thead><tr><th>#</th><th>Clube</th><th>P</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${x.tab.map((l, i) => `<tr class="${zona(i)}${l[0] === h.clube ? ' eu' : ''}"><td>${i + 1}</td><td><span>${escudo(M.C(l[0]))}${M.C(l[0]).nome}</span></td><td><b>${l[1]}</b></td><td>${l[2]}</td><td>${l[3]}</td><td>${l[4]}</td><td>${l[5] > 0 ? '+' : ''}${l[5]}</td></tr>`).join('')}</tbody></table>
   <div class="leg">${leg.map(l => `<span class="${l[0]}">${l[1]}</span>`).join('')}</div></section>`;
+}
+// Corridas dos prêmios: artilharia, Chuteira de Ouro e Bola de Ouro
+const CORRIDAS = { art: ['Artilharia', 'gols', .8], chu: ['Chuteira de Ouro', 'pontos', 1], bola: ['Bola de Ouro', 'pontos', 1.2] };
+const qtd = (n, u) => n + ' ' + (n === 1 ? { gols: 'gol', pontos: 'ponto' }[u] : u);
+function corridasDe(x) {
+  const c = [], poe = (k, eu, l) => { const p = M.lugar(eu, l, CORRIDAS[k][2]); c.push({ k, nome: CORRIDAS[k][0], un: CORRIDAS[k][1], eu, l, p, falta: Math.max(0, Math.ceil(l[0][1] - eu)), venceu: x.prem.some(n => k === 'art' ? n.startsWith('Artilheiro') && n.endsWith(x.liga) : n === CORRIDAS[k][0]) }); };
+  if (x.art && POSICOES[S.pos].g >= .1) { poe('art', x.gl, x.art); poe('chu', x.chu.eu, x.chu.l); }
+  if (x.bola) poe('bola', x.bola.eu, x.bola.l);
+  return c;
+}
+const posto = c => c.venceu ? 'Venceu!' : c.p > 30 ? 'Fora dos 30' : c.p + 'º lugar';
+function rankings(x) {
+  const c = corridasDe(x); if (!c.length) return ''; const v = c.find(q => q.k === corridaVista) || c.at(-1), max = Math.max(v.eu, v.l[0][1], 1);
+  const l = [...v.l.map(([id, n]) => ({ id, n })), { eu: 1, n: v.eu }].sort((a, b) => b.n - a.n || (b.eu || 0) - (a.eu || 0));
+  const dica = v.k === 'chu' ? `Gols no campeonato × peso da liga. O da ${x.liga} é ${String(x.chu.peso).replace('.', ',')}.` : v.k === 'art' ? `Só contam os gols no campeonato.` : x.j < 18 ? 'Precisa de 18 jogos na temporada para concorrer.' : 'Seus pontos vêm de:';
+  return `<h3>Corrida dos prêmios</h3><div class="abas cor">${c.map(q => `<button data-r="${q.k}" aria-pressed="${q === v}">${q.nome.replace(' de Ouro', '')}</button>`).join('')}</div>
+  <ol class="rk">${l.map((q, i) => `<li class="${q.eu ? 'eu' : ''}" style="--w:${Math.max(3, 100 * q.n / max)}%"><i>${q.eu && i === l.length - 1 ? (v.p > 30 ? '–' : v.p) : i + 1}</i>${q.eu ? escudo(M.C(S.hist[vendo.h].clube)) : escudo(M.C(q.id))}<span>${q.eu ? 'Você' : M.C(q.id).nome}</span><b>${String(q.n).replace('.', ',')}</b></li>`).join('')}</ol>
+  <p class="dica">${v.venceu || !v.falta ? '' : `Faltaram ${qtd(v.falta, v.un)} para o primeiro lugar. `}${dica}</p>${v.k === 'bola' ? `<div class="partes">${x.bola.partes.map(([n, q]) => `<span><b>+${q}</b>${n}</span>`).join('')}</div>` : ''}`;
+}
+// Resumo da última temporada: números que correm, comparação com a anterior e as corridas
+const media = (g, j) => (j ? g / j : 0).toFixed(2).replace('.', ',');
+const notaDe = h => h.temps.reduce((s, x) => s + x.nota * x.j, 0) / Math.max(1, h.j);
+const recorde = h => { const k = gol() ? 'sg' : 'g', l = S.hist.map(q => q[k]), m = Math.max(...l); return S.hist.length > 2 && m > 2 && h[k] === m && l.indexOf(m) === S.hist.indexOf(h); };
+function manchete(h) {
+  const x = h.temps.at(-1), ant = S.hist[S.hist.indexOf(h) - 1], c = h.temps.flatMap(corridasDe), v = k => c.find(q => q.k === k && q.venceu), n = h.g, dif = ant ? n - ant.g : 0, perto = c.filter(q => !q.venceu && q.p <= 3).sort((a, b) => a.falta / (a.l[0][1] || 1) - b.falta / (b.l[0][1] || 1))[0];
+  const time = M.C(h.clube).nome, subiu = x.esp - x.pos;
+  if (v('bola')) return 'O melhor do mundo é você!';
+  if (x.pos === 1 && x.esp >= 4) return `Você levou o ${time} ao título!`;
+  if (v('chu')) return `Ninguém no mundo fez gol como você: Chuteira de Ouro`;
+  if (v('art')) return `Artilheiro do campeonato com ${qtd(v('art').eu, 'gols')}`;
+  if (subiu >= 5 && x.j >= 18) return `Com você, o ${time} mudou de prateleira: do ${x.esp}º para o ${x.pos}º lugar`;
+  if (perto) return `Quase! Faltaram ${qtd(perto.falta, perto.un)} para ${perto.k === 'art' ? 'a artilharia' : 'a ' + perto.nome}`;
+  if (recorde(h)) return gol() ? `Recorde pessoal: ${h.sg} jogos sem sofrer gol` : `Recorde pessoal: ${n} gols, sua melhor temporada`;
+  if (h.j < 12 * h.temps.length) return `Pouco tempo em campo: só ${h.j} ${h.j === 1 ? 'jogo' : 'jogos'}`;
+  if (!gol() && dif >= 6) return `Embalou: ${dif} gols a mais que na anterior`;
+  if (!gol() && dif <= -8) return `A bola não entrou: ${-dif} gols a menos que na anterior`;
+  if (x.tit.length) return x.tit.length > 1 ? `${x.tit.length} títulos numa temporada só` : `Campeão: ${x.tit[0]}`;
+  return x.nota >= 7.5 ? 'Um dos melhores do time' : x.nota >= 6.3 ? 'Temporada regular, dá para mais' : 'Temporada abaixo, hora de reagir';
+}
+function resumoTemp() {
+  const h = S.hist.at(-1); if (!h) return ''; const ant = S.hist.at(-2), k = gol() ? 'sg' : 'g', x = h.temps.at(-1), c = corridasDe(x);
+  const var_ = (a, b, casas = 0) => { if (b == null) return '<em></em>'; const d = +(a - b).toFixed(casas); return `<em class="${d > 0 ? 'sobe' : d < 0 ? 'desce' : ''}">${d ? (d > 0 ? '▲ ' : '▼ ') + String(Math.abs(d)).replace('.', ',') : 'igual'}</em>`; };
+  const l = [['Jogos', h.j, var_(h.j, ant?.j)], [gol() ? 'Sem sofrer gol' : 'Gols', h[k], var_(h[k], ant?.[k])], ['Assistências', h.a, var_(h.a, ant?.a)], ['Nota', notaDe(h).toFixed(1).replace('.', ','), var_(+notaDe(h).toFixed(1), ant && +notaDe(ant).toFixed(1), 1)]];
+  return `<section class="temp${c.some(q => q.venceu) ? ' ouro' : ''}"><header><small>Temporada ${h.temps.length > 1 ? h.temps[0].ano + ' a ' : ''}${x.ano}</small>${gol() ? '' : `<small>${media(h.g, h.j)} gol por jogo</small>`}</header><h2>${manchete(h)}</h2>
+  <div class="placar">${l.map(([t, v, d], i) => `<div class="${i === 1 && recorde(h) ? 'rec' : ''}"><b class="corre">${v}</b><small>${t}</small>${d}</div>`).join('')}</div>
+  ${x.com ? `<div class="efeito"><span><small>${M.C(h.clube).nome} sem você</small><b>${x.esp}º</b></span><i>→</i><span><small>Esperado com você</small><b>${x.com}º</b></span><i>→</i><span class="${x.pos < x.esp ? 'bom' : ''}"><small>Terminou em</small><b>${x.pos}º</b></span></div>` : ''}
+  ${c.length ? `<div class="chips">${c.map(q => `<button data-r="${q.k}" data-ver="1" class="${q.venceu ? 'v' : q.p <= 5 ? 'p' : ''}" style="--w:${Math.min(100, 100 * q.eu / Math.max(1, q.l[0][1]))}%"><span>${q.nome}</span><b>${posto(q)}</b></button>`).join('')}</div>` : ''}</section>`;
+}
+// Os números do resumo e da linha nova sobem do zero
+function sobe() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = [...app.querySelectorAll('.temp .corre, .lin.nova .s > b')], ate = els.map(x => +x.textContent.replace(',', '.')), casas = els.map(x => x.textContent.includes(',') ? 1 : 0), dura = els.map((_, i) => 700 + (i % 4) * 250); let t0;
+  const quadro = t => { t0 ??= t; if (!els[0]?.isConnected) return; let anda = false; els.forEach((x, i) => { const p = Math.min(1, (t - t0) / dura[i]); x.textContent = (ate[i] * (1 - (1 - p) ** 3)).toFixed(casas[i]).replace('.', ','); if (p < 1) anda = true; else if (!x.dataset.ok) { x.dataset.ok = 1; if (ate[i]) x.classList.add('bate'); } }); if (anda) requestAnimationFrame(quadro); };
+  $('.temp')?.classList.add('anima'); requestAnimationFrame(quadro);
 }
 // Números do painel correm do valor da temporada anterior até o da nova
 const lidos = () => [...app.querySelectorAll('.painel .num')].map(x => +x.textContent.replace(',', '.'));
@@ -155,10 +210,15 @@ function mini() {
 }
 const encolhe = () => { const m = $('.mini'), c = $('.mesa .cartao'); if (m && c) m.classList.toggle('vis', c.getBoundingClientRect().bottom < $('.topo').offsetHeight + 8); };
 addEventListener('scroll', encolhe, { passive: true }); addEventListener('resize', encolhe);
+// Quanto o clube sobe com você e a chance de título. Fica guardado na decisão para não mudar a cada desenho.
+function efeitoEm(id) {
+  const p = (S.pend.prev ??= {})[id] ??= M.previsao(S, id);
+  return `<span class="pv">${p.com === p.sem ? `<b>${p.com}º</b> favorito` : `${p.sem}º → <b class="${p.com < p.sem ? 'sobe' : 'desce'}">${p.com}º</b> com você`}<small>Título: ${p.tit < 1 ? 'menos de 1' : p.tit}%</small></span>`;
+}
 function cClube(o, i) {
   if (o.tipo === 'parar') return `<button class="carta" data-i="${i}"><b>Aposentar-se</b>${MEDALHA}<small>Encerrar a carreira profissional</small></button>`;
   const c = M.C(o.id), p = M.pais(c.pais);
-  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
+  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span>${efeitoEm(o.id)}</button>`;
 }
 function decisao() {
   const p = S.pend;
@@ -171,7 +231,7 @@ const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map((
 function jogo(nova, menos) {
   if (S.pend.tipo === 'fim') { feitas = [...new Set([...feitas, ...S.pend.got])]; guarda(CH + '-conquistas', feitas); }
   if (nova || !S.hist[vendo.h]) vendo = { h: S.hist.length - 1, t: 9 };
-  app.innerHTML = `${mini()}<div class="mesa"><div>${cartao()}${vitrine(menos)}${tabela(nova)}${festa()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  app.innerHTML = `${mini()}<div class="mesa"><div>${cartao()}${vitrine(menos)}${tabela(nova)}${festa()}${resumoTemp()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
   encolhe();
 }
 
@@ -230,7 +290,8 @@ function decide(b) {
     if (tela === 'jogo') {
       const h = S.hist.at(-1), t = premios(h), l = [...convocacoes(h), ...t], antes = lidos(); jogo(true, t); if (!l.length && innerWidth >= 1100) corre(antes); scrollTo(0, y); app.inert = true;
       try { if (l.length) await comemora(l); } finally { app.inert = false; }
-      if (tela === 'jogo') ($('.festa') || $('.dec')).scrollIntoView({ block: l.length ? 'center' : 'nearest', behavior: 'smooth' });
+      if (tela === 'jogo') sobe();
+      if (tela === 'jogo') $('.dec').scrollIntoView({ block: 'end', behavior: 'smooth' });
     }
     travado = false;
   })();
@@ -245,6 +306,10 @@ document.addEventListener('click', e => {
     const antes = lidos();
     if (d.h) { vendo = { h: +d.h, t: 9 }; app.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', x === b)); } else vendo.t = +d.t;
     $('aside').innerHTML = painel(); corre(antes); if (d.h) { if (innerWidth < 1100) $('#painel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } else $(`[data-t="${d.t}"]`).focus(); return;
+  }
+  if (d.r) {
+    corridaVista = d.r; if (d.ver) { vendo = { h: S.hist.length - 1, t: 9 }; app.querySelectorAll('[data-h]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.h === vendo.h)); }
+    $('aside').innerHTML = painel(); if (d.ver) $('.abas.cor').scrollIntoView({ block: 'center', behavior: 'smooth' }); else $(`.cor [data-r="${d.r}"]`).focus(); return;
   }
   if (d.ritmo) { F.ritmo = d.ritmo; return inicio(); }
   if (d.pais) { F.pais = d.pais; app.querySelectorAll('[data-pais]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#vai').disabled = false; return; }

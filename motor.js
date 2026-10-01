@@ -6,12 +6,14 @@ const Motor = (() => {
   const mapa = new Map(D.CLUBES.map(c => [c.id, c])), C = id => mapa.get(id), pais = id => D.PAISES.find(p => p.id === id);
   const div = (S, id) => S.div[id] || C(id).div;
   const liga = (S, id) => D.TORNEIOS[C(id).pais].ligas[div(S, id) - 1];
-  const CHAMPIONS_DURA = 2;   // quanto o seu clube perde de força na Champions; mais alto, mais difícil
+  const CHAMPIONS_DURA = 3;   // quanto o seu clube perde de força na Champions; mais alto, mais difícil
   const IDADE_PARAR = 36, IDADE_FIM = 45;   // a partir de quando você pode parar, e o limite do jogo
   // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 76 de OVR.
   const OVR_GIGANTE = 76, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
 
-  const vaga = (S, id) => clamp(S.idade <= 18 ? .62 + (S.ovr - C(id).forca) * .024 : .6 + (S.ovr - C(id).forca) * .055, S.ovr >= OVR_GIGANTE - 1 && gigante(C(id)) ? .4 : S.idade <= 19 && S.clube === id ? .25 : .1, .95);
+  // Quanto você joga, de 0 a 1. A partir de 84 de OVR, craque é titular em qualquer clube.
+  const vaga = (S, id) => Math.max(S.ovr >= 84 ? Math.min(.95, .66 + (S.ovr - 84) * .035) : 0, vagaBase(S, id));
+  const vagaBase = (S, id) => clamp(S.idade <= 18 ? .62 + (S.ovr - C(id).forca) * .024 : .6 + (S.ovr - C(id).forca) * .055, S.ovr >= OVR_GIGANTE - 1 && gigante(C(id)) ? .4 : S.idade <= 19 && S.clube === id ? .25 : .1, .95);
   const valor = S => 1e5 * Math.exp((S.ovr - 50) * .165) * (S.idade < 24 ? 1.2 : S.idade < 30 ? 1 : S.idade < 33 ? .55 : S.idade < 36 ? .3 : .15);
   const anos = S => D.JOGO.ritmos[S.ritmo].anos;
 
@@ -100,7 +102,7 @@ const Motor = (() => {
       if (!foto(nome)) return;
       let k = 0; while (k < fases.length && Math.random() < (k === 0 && fases.length > 2 ? .84 : chance + ajuste)) k++;
       const fase = k === fases.length ? 'Campeão' : fases[k], n = fases.length > 2 ? 3 + Math.min(k, fases.length - 1) : 1;
-      let g = 0; for (let i = 0; i < n; i++) g += gols(P.g * 1.15 * clamp(1 + (ovr - p.forca + 4) * .03, .6, 1.5));
+      let g = 0; for (let i = 0; i < n; i++) g += gols(P.g * 1.15 * clamp(1 + (ovr - p.forca + 4) * .03, .6, 1.5) * clamp(faseDe(ovr) * .65, .8, 1.7));
       s.j += n; s.g += g; s.a += gols(n * P.a); x.sels.push([nome, fase, g]);
       if (fase === 'Campeão') { s.tit.push(nome); if (nome === T.continental[conf]) s.cont = ano; }
       if (g >= meta && Math.random() < .75) x.prem.push('Artilheiro ' + de(nome));
@@ -112,27 +114,70 @@ const Motor = (() => {
     }
     if (S.idade <= 23 && ano % 4 === 0 && j >= 10 && dentro(17) && Math.random() < .6) { x.conv = 'olímpica'; disputa('Olimpíadas', ['Fase de grupos', ...MATA], 4); }
     if (j < 12 || !dentro(8)) return;
-    x.conv = 'principal'; const q = int(4, 8); s.j += q; s.g += gols(q * P.g * r(.5, 1.2)); s.a += gols(q * P.a);
+    x.conv = 'principal'; const q = int(4, 8); s.j += q; s.g += gols(q * P.g * faseDe(ovr) * r(.45, .85)); s.a += gols(q * P.a);
     if (ano % 4 === 2) disputa('Copa do Mundo', ['Fase de grupos', 'Fase de 32', 'Oitavas de final', ...MATA], 4);
     if (T.anoContinental[conf](ano)) disputa(T.continental[conf], ['Fase de grupos', ...MATA], 3);
     if (conf === 'EURO' && ano % 2) disputa('Liga das Nações', ['Quartas de final', 'Semifinal', 'Vice'], 3, -.08);
     if (T.finalissima.includes(conf) && s.cont === ano - 1) disputa('Finalíssima', ['Vice'], 3);
   }
 
+  // EFEITO VOCÊ. O clube fica mais forte de dois jeitos:
+  // 1) na hora: efeito() soma força conforme o seu OVR passa o do elenco e o quanto você joga (t, de 0 a 1);
+  // 2) com o tempo: S.imp[clube] cresce a cada temporada boa e some aos poucos depois que você sai.
+  const forte = (S, id) => C(id).forca + (S.imp?.[id] || 0);
+  const efeito = (S, id, ovr, t) => t * clamp(4 + (ovr - C(id).forca) * .5, -1, 10);
+  function evolui(S, id, ovr, t, nota) {
+    S.imp ??= {}; for (const k in S.imp) if (+k !== +id) { S.imp[k] = Math.round(S.imp[k] * 7) / 10; if (S.imp[k] < .5) delete S.imp[k]; }
+    const alvo = Math.max(0, (ovr - C(id).forca) * .55) + Math.max(0, nota - 6.5) * 1.5, n = S.imp[id] || 0;
+    S.imp[id] = Math.round(clamp(n + (alvo - n) * .4 * (alvo > n ? t : .5), 0, 13) * 10) / 10;
+  }
+  // Colocação esperada sem você e com você, e a chance de título na próxima temporada
+  function previsao(S, id) {
+    const c = C(id), d = div(S, id), l = daDiv(S, c.pais, d), t = vaga(S, id), F = forte(S, id) + efeito(S, id, S.ovr, t), n = 80; let tit = 0;
+    for (let i = 0; i < n; i++) if (campeonato(l.map(q => [q.id, (q.id === id ? F : forte(S, q.id)) + nor(1.8)]), l.length >= 30 || d === 3 ? 1 : 2)[0][0] === id) tit++;
+    return { sem: l.filter(q => q.forca > c.forca).length + 1, com: l.filter(q => q.id !== id && forte(S, q.id) > F).length + 1, tit: Math.round(100 * tit / n) };
+  }
+  // CORRIDAS DOS PRÊMIOS. Cada lista guarda os adversários como [clube, valor], do maior para o menor; "eu" é o seu valor.
+  // x.art: gols no campeonato. x.chu: Chuteira de Ouro, gols no campeonato vezes o peso da liga. x.bola: pontos da Bola de Ouro.
+  const GRANDES = ['ING', 'ESP', 'ITA', 'ALE', 'FRA'], pesoLiga = (p, d) => d > 1 ? 1 : GRANDES.includes(p) ? 2 : 1.5;
+  const BOLA = { 'Copa do Mundo': 30, 'Champions League': 25, Libertadores: 18, 'Mundial de Clubes': 12, 'Copa América': 15, Eurocopa: 15 };
+  // Sua colocação. Abaixo do último da lista, estima pela distância (passo = quanto separa um do outro)
+  const lugar = (eu, l, passo) => { const n = l.filter(q => q[1] > eu).length; return n < l.length ? n + 1 : n + Math.max(1, Math.ceil((l[l.length - 1][1] - eu) / passo)); };
+  function corridas(S, x, l, ovr, P, conf) {
+    const c = C(S.clube), v = {}, cai = (a, b) => b[1] - a[1], linha = S.pos !== 'GOL', media = l.reduce((s, q) => s + q.forca, 0) / l.length, rod = x.tab[0][2] + x.tab[0][3] + x.tab[0][4];
+    const fora = D.CLUBES.filter(q => q.id !== c.id && q.pais !== c.pais && GRANDES.includes(q.pais) && q.forca >= 83), sorteia = n => fora.map(q => [Math.random(), q.id]).sort((a, b) => a[0] - b[0]).slice(0, n).map(q => q[1]);
+    x.gl = Math.round(x.g * .8);
+    if (linha) {
+      x.art = l.filter(q => q.id !== c.id).map(q => [q.id, Math.max(3, Math.round((12 + (q.forca - media) * .22 + nor(3)) * (.6 + .4 * rod / 38)))]).sort(cai).slice(0, 4);
+      v.art = x.gl >= x.art[0][1];
+      const peso = pesoLiga(c.pais, x.div); x.chu = { eu: x.gl * peso, peso, l: [...sorteia(4).map(id => [id, 2 * Math.round(20 + nor(2.8))]), [x.art[0][0], x.art[0][1] * peso]].sort(cai).slice(0, 4) };
+      v.chu = x.chu.eu >= x.chu.l[0][1];
+    }
+    // Bola de Ouro: nota, gols e assistências, títulos, peso da liga e OVR. Na defesa, cada gol vale mais; no gol, contam os jogos sem sofrer.
+    const seus = [...x.tit, ...x.sels.filter(q => q[1] === 'Campeão').map(q => q[0])].filter(foto), prod = linha ? (x.g + .7 * x.a) * .8 * clamp(.48 / (P.g + .7 * P.a), 1, 2.6) : x.sg * 1.6;
+    const partes = [['Nota', clamp((x.nota - 6) * 12, 0, 36)], [linha ? 'Gols e assistências' : 'Sem sofrer gol', Math.min(40, prod)], ['Títulos', Math.min(60, seus.reduce((s, n) => s + (BOLA[n] || (n === x.liga && x.div === 1 ? (GRANDES.includes(c.pais) ? 12 : 9) : 4)), 0))], ['Liga', x.div > 1 ? 0 : GRANDES.includes(c.pais) ? 14 : conf === 'SULA' ? 8 : 4], ['OVR', clamp((ovr - 75) * 1.2, 0, 28)]].map(q => [q[0], Math.round(q[1])]);
+    x.bola = { eu: partes.reduce((s, q) => s + q[1], 0), partes, l: sorteia(4).map((id, i) => [id, Math.round(90 - i * 4 + nor(8))]).sort(cai) };
+    v.bola = x.j >= 18 && x.bola.eu >= x.bola.l[0][1];
+    return v;
+  }
+  // Quanto o OVR multiplica os gols: 72 é o normal, 90 faz mais que o dobro
+  const faseDe = ovr => clamp(Math.exp((ovr - 72) * .036 + Math.max(0, ovr - 82) * .022), .5, 2.9);
   function temporada(S, h) {
     const c = C(S.clube), P = D.POSICOES[S.pos], T = D.TORNEIOS[c.pais], conf = pais(c.pais).conf, ovr = S.ovr + S.tmp, dif = ovr - c.forca;
     let t = S.titular ? .92 : vaga(S, S.clube) * (1 - S.min);
-    if (Math.random() < .1 + Math.max(0, S.idade - 30) * .02) t *= r(.5, .85);
-    const j = Math.max(1, Math.round(48 * t * r(.85, 1))), nivel = clamp(1 + Math.max(dif, -7) * .028 + nor(.18), .35, 1.9), fase = clamp(Math.exp((ovr - 72) * .036), .5, 2.3), conta = m => Math.max(0, Math.round(j * m * nivel * fase + nor(Math.sqrt(j * m + .01) * .6)));
+    if (Math.random() < .1 + Math.max(0, S.idade - 30) * .02) t *= r(.6, .88);
+    const j = Math.max(1, Math.round(48 * t * r(.85, 1))), nivel = clamp(1 + Math.max(dif, -7) * .028 + nor(.15), .35, 1.9), fase = faseDe(ovr), conta = m => Math.max(0, Math.round(j * m * nivel * fase + nor(Math.sqrt(j * m + .01) * .6)));
     const g = conta(P.g), a = conta(P.a), sg = S.pos === 'GOL' ? Math.round(j * clamp(.3 * nivel, .08, .55)) : 0;
+    // Nota: o que você produziu por jogo, o seu nível e como você se saiu perto do elenco. Quanto mais defensivo, mais pesa o nível.
+    const base = P.g + .7 * P.a, ataque = clamp(base / .4, 0, 1), nota = 6.45 + 1.5 * ataque * Math.log(clamp((g + .7 * a) / j / base, .45, 3)) + (ovr - 72) * (.02 + .045 * (1 - ataque)) + (nivel - 1) * (1.2 + 1.2 * (1 - ataque));
     h.j += j; h.g += g; h.a += a; h.sg += sg;
 
     // Clubes: quem está forte e com você em campo ganha mais
-    const F = c.forca + clamp(dif * .5, -2, 6) * t, d = div(S, c.id), dia = (x, s = 2) => [x.id, (x.id === c.id ? F : x.forca) + nor(s)];
-    const x = { ano: S.ano, idade: S.idade, j, g, a, sg, nota: Math.round(clamp(6.3 + (nivel - 1) * 3.2, 3.5, 9.9) * 10) / 10, liga: T.ligas[d - 1], div: d, copas: [], tit: [], prem: [], sels: [] };
+    const F = forte(S, c.id) + efeito(S, c.id, ovr, t), d = div(S, c.id), dia = (x, s = 2) => [x.id, (x.id === c.id ? F : forte(S, x.id)) + nor(s)];
+    const x = { ano: S.ano, idade: S.idade, j, g, a, sg, nota: Math.round(clamp(nota, 4, 9.9) * 10) / 10, liga: T.ligas[d - 1], div: d, copas: [], tit: [], prem: [], sels: [] };
     const joga = (nome, l) => { if (!foto(nome)) return false; const f = mata(l, c.id); x.copas.push([nome, f]); if (f === 'Campeão') x.tit.push(nome); return f === 'Campeão'; };
     const doPais = D.CLUBES.filter(q => q.pais === c.pais && !q.filial), l = daDiv(S, c.pais, d);
-    x.esp = l.filter(q => q.forca > c.forca).length + 1;
+    x.esp = l.filter(q => q.forca > c.forca).length + 1; x.com = l.filter(q => q.id !== c.id && forte(S, q.id) > F).length + 1; // esperado sem você e com você
 
     const eraSuper = S.super === c.id, cont = S.cont && S.cont.id === c.id ? S.cont.n : d === 1 ? nivelVaga(c.pais, x.esp) : null; S.super = null; S.cont = null;
     if (eraSuper && T.supercopa) joga(T.supercopa, [dia(c), dia(doPais.filter(q => q !== c).sort((p, q) => q.forca - p.forca)[int(0, 2)])]);
@@ -176,15 +221,16 @@ const Motor = (() => {
     }
     for (const [id, n] of sobe) { if (id === c.id) { if (n < d) x.sobe = h.sobe = 1; else x.cai = h.cai = 1; } S.div[id] = n; }
 
+    evolui(S, c.id, ovr, t, x.nota);
     selecao(S, x, j, ovr, P);
 
-    // Prêmios individuais. gl = gols só no campeonato
-    const gl = Math.round(g * .75), linhaDeFrente = S.pos !== 'GOL', foiLonge = x.copas.some(q => nomes.includes(q[0]) && ['Campeão', 'Vice', 'Semifinal'].includes(q[1]));
-    if (linhaDeFrente && gl >= 19 + nor(3)) x.prem.push('Artilheiro ' + de(x.liga));
-    if (linhaDeFrente && conf === 'EURO' && d === 1 && gl >= 26 + nor(3)) x.prem.push('Chuteira de Ouro');
-    if (linhaDeFrente && cont != null && foiLonge && g >= 20 && Math.random() < .45) x.prem.push('Artilheiro ' + de(nomes[cont]));
+    // Prêmios individuais: quem lidera cada corrida leva
+    const venceu = corridas(S, x, l, ovr, P, conf), foiLonge = x.copas.some(q => nomes.includes(q[0]) && ['Campeão', 'Vice', 'Semifinal'].includes(q[1]));
+    if (venceu.art) x.prem.push('Artilheiro ' + de(x.liga));
+    if (venceu.chu) x.prem.push('Chuteira de Ouro');
+    if (S.pos !== 'GOL' && cont != null && foiLonge && g >= 20 && Math.random() < .45) x.prem.push('Artilheiro ' + de(nomes[cont]));
     if (j >= 25 && x.nota >= 7.6 && x.pos <= 5 && Math.random() < .6) x.prem.push('Craque ' + de(x.liga));
-    if (ovr >= 88 && Math.random() < (ovr - 87) * .035 + (x.tit.includes('Champions League') ? .22 : 0) + (x.sels.some(q => q[0] === 'Copa do Mundo' && q[1] === 'Campeão') ? .3 : 0)) x.prem.push('Bola de Ouro');
+    if (venceu.bola) x.prem.push('Bola de Ouro');
     x.tit = x.tit.filter(foto); h.tit.push(...x.tit); h.prem.push(...x.prem); h.temps.push(x);
 
     // Evolução
@@ -215,7 +261,7 @@ const Motor = (() => {
     const ev = D.EVENTOS.filter(e => !S.usados.some(u => u === e.id || (u[0] === e.id && S.idade - u[1] < 7)) && (!e.quando || e.quando(S)));
     // Quanto mais temporadas no clube, maior a chance de ele vender você. Os gigantes seguram dois anos a mais.
     let tempo = 0; for (let k = S.hist.length - 1; k >= 0 && (S.hist[k].clube === casa || S.hist[k].emp); k--) tempo += S.hist[k].temps.length;
-    const VENDA = [0, 0, .2, .45, .65, .85], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
+    const VENDA = [0, 0, .1, .2, .35, .55], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
     // Clube de uma das cinco grandes ligas no seu nível. A Inglaterra aparece mais.
     const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 2 && c.forca <= S.ovr + 9), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 36 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
     // A primeira janela depois de chegar a 76 sempre traz um gigante; depois, é frequente
@@ -245,6 +291,6 @@ const Motor = (() => {
     const ok = { fim: 1, liga: Object.values(D.TORNEIOS).some(x => k[x.ligas[0]]), liberta: k.Libertadores, champions: k['Champions League'], mundo: k['Copa do Mundo'], bola: t.prem['Bola de Ouro'], chuteira: t.prem['Chuteira de Ouro'], planeta: k['Mundial de Clubes'], artcopa: t.prem['Artilheiro da Copa do Mundo'], ouro: k['Olimpíadas'], amarelinha: S.sel.tit.length >= 3, selecao: S.sel.j, ovr90: S.pico >= 90, g300: t.g >= 300, j700: t.j >= 700, t10: t.n >= 10, idolo: t.clubes.length === 1, fiel: S.hist.some((h, i) => { let n = 0; while (S.hist[i]?.clube === h.clube) n += S.hist[i++].temps.length; return n >= 6; }), mala: t.clubes.length >= 8, mundo4: ps >= 5, acesso: S.hist.some(h => h.sobe), queda: S.hist.some(h => h.cai) };
     S.pend = { tipo: 'fim', got: Object.keys(ok).filter(x => ok[x]) };
   }
-  return { foto, nova, escolheOferta, escolheEvento, valor, liga, anos, totais, C, pais, IDADE_FIM };
+  return { foto, nova, escolheOferta, escolheEvento, valor, liga, lugar, previsao, anos, totais, C, pais, IDADE_FIM };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
