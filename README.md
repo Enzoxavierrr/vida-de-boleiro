@@ -24,7 +24,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **Títulos com foto da taça**: Séries A e B, Copa do Brasil, estaduais, Copa do Nordeste, Libertadores, Champions League, Mundial de Clubes e copas nacionais.
 - **Seleção**: convocações para a base, as Olimpíadas e a principal, com Copa do Mundo, Copa América, Eurocopa e Liga das Nações.
 - **Prêmios individuais**: Bola de Ouro, Chuteira de Ouro, artilharias e craque de cada competição.
-- **Efeito do jogador**: o clube fica mais forte quando você chega e cresce a cada boa temporada. Cada proposta mostra a colocação esperada com você e a chance de título.
+- **Efeito do jogador**: o clube fica mais forte quando você chega e cresce a cada boa temporada. O resumo da temporada mostra onde o time estaria sem você e onde terminou.
 - **Corrida dos prêmios**: artilharia, Chuteira de Ouro e Bola de Ouro têm ranking, com sua posição e quanto faltou. A Chuteira de Ouro vale para qualquer liga, com peso 2 nas cinco grandes da Europa e 1,5 nas outras primeiras divisões.
 - **Roleta**: nas decisões com mais de um resultado possível, a luz corre entre as opções até parar.
 - **Comemoração e vitrine**: cada taça aparece na tela e vai para a vitrine, que acompanha a carreira inteira.
