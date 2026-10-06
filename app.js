@@ -125,13 +125,26 @@ function corridasDe(x) {
   return c;
 }
 const posto = c => c.venceu ? 'Venceu!' : c.p > 30 ? 'Fora dos 30' : c.p + 'º lugar';
+// Adversários com nome inventado, sempre o mesmo para cada clube
+const SOBRENOMES = {
+  BRA: 'Nogueira Teles Vilela Sampaio Brandão Peçanha Lacerda Quintela Furtado Meireles', ARG: 'Benedetti Ferreyra Lucero Ojeda Basualdo Quiroga Villalba Arrieta Peralta Zárraga', URU: 'Olivera Techera Bentos Larrosa Etcheverry Píriz Sosa Machín', COL: 'Mosquera Rentería Cárdenas Ospino Palacio Hinestroza Arboleda Lozada', CHI: 'Sepúlveda Riquelme Fuenzalida Cáceres Poblete Carrasco Henríquez Ulloa', MEX: 'Orozco Villaseñor Cisneros Barragán Treviño Zepeda Montaño Arriaga', EUA: 'Whitaker Sullivan Brooks Hensley Ramsey Caldwell Porter Mercer',
+  ING: 'Ashworth Hartley Pemberton Whitmore Bradshaw Holloway Fairclough Thorne Barlow Kendrick', ESP: 'Olmedo Arrizabal Cifuentes Belmonte Urrutia Salvatierra Montero Escudero Lizarazu Varela', ITA: 'Moretti Bellandi Ferrante Castaldi Rinaldi Santoro Galliano Marchesi Fontana Bruni', ALE: 'Brenner Hoffstedt Lindemann Kessler Vogt Reinhardt Baumgart Dietrich Falk Seidel', FRA: 'Delacroix Marchand Beaumont Lefort Chevalier Rousselle Garnier Montclair Diakhaté Perrin',
+  POR: 'Vasconcelos Magalhães Teixeira Figueira Seabra Abrantes Cordeiro Valadares', HOL: 'Van Dalen Verhoeven Brouwer Hoekstra Kuiper Van Houten De Graaf Zeeman'.replace(/(Van|De) /g, '$1_'), ARA: 'Al-Harthi Al-Zahran Al-Mutlaq Al-Rashid Al-Qasim Al-Nasser Al-Dosri Al-Amri'
+};
+function rival(id) {
+  const c = M.C(id), l = (SOBRENOMES[c.pais] || SOBRENOMES.ING).split(' '), i = CLUBES.filter(q => q.pais === c.pais).indexOf(c);
+  return `${'ABCDEFGJLMNPRST'[(Math.floor(i / l.length) + i % l.length * 4) % 15]}. ${l[i % l.length].replace('_', ' ')}`;
+}
+// Tabela do prêmio escolhido: posição, jogador, clube e o que conta para ganhar
+const EXPLICA = { art: x => ['Quem fez mais gols no campeonato', 'Gols em copas não entram na conta.'], chu: x => ['O maior goleador do mundo', `Cada gol na sua liga vale ${qtd(x.chu.peso, 'ponto' + (x.chu.peso === 1 ? '' : 's')).replace('.', ',')}. Ligas mais fortes valem mais.`], bola: x => ['O melhor jogador do mundo', x.j < 18 ? 'Você precisa de 18 jogos na temporada para concorrer.' : ''] };
 function rankings(x) {
-  const c = corridasDe(x); if (!c.length) return ''; const v = c.find(q => q.k === corridaVista) || c.at(-1), max = Math.max(v.eu, v.l[0][1], 1);
-  const l = [...v.l.map(([id, n]) => ({ id, n })), { eu: 1, n: v.eu }].sort((a, b) => b.n - a.n || (b.eu || 0) - (a.eu || 0));
-  const dica = v.k === 'chu' ? `Gols no campeonato × peso da liga. O da ${x.liga} é ${String(x.chu.peso).replace('.', ',')}.` : v.k === 'art' ? `Só contam os gols no campeonato.` : x.j < 18 ? 'Precisa de 18 jogos na temporada para concorrer.' : 'Seus pontos vêm de:';
-  return `<h3>Corrida dos prêmios</h3><div class="abas cor">${c.map(q => `<button data-r="${q.k}" aria-pressed="${q === v}">${q.nome.replace(' de Ouro', '')}</button>`).join('')}</div>
-  <ol class="rk">${l.map((q, i) => `<li class="${q.eu ? 'eu' : ''}" style="--w:${Math.max(3, 100 * q.n / max)}%"><i>${q.eu && i === l.length - 1 ? (v.p > 30 ? '–' : v.p) : i + 1}</i>${q.eu ? escudo(M.C(S.hist[vendo.h].clube)) : escudo(M.C(q.id))}<span>${q.eu ? 'Você' : M.C(q.id).nome}</span><b>${String(q.n).replace('.', ',')}</b></li>`).join('')}</ol>
-  <p class="dica">${v.venceu || !v.falta ? '' : `Faltaram ${qtd(v.falta, v.un)} para o primeiro lugar. `}${dica}</p>${v.k === 'bola' ? `<div class="partes">${x.bola.partes.map(([n, q]) => `<span><b>+${q}</b>${n}</span>`).join('')}</div>` : ''}`;
+  const c = corridasDe(x); if (!c.length) return ''; const v = c.find(q => q.k === corridaVista) || c.at(-1), clube = S.hist[vendo.h].clube, chu = v.k === 'chu', [titulo, regra] = EXPLICA[v.k](x);
+  const golsDe = id => Math.round(v.l.find(q => q[0] === id)[1] / (M.C(id).pais === M.C(clube).pais ? x.chu.peso : 2)), br = n => String(n).replace('.', ',');
+  const l = [...v.l.map(([id, n]) => ({ id, n })), { eu: 1, id: clube, n: v.eu }].sort((a, b) => b.n - a.n || (b.eu || 0) - (a.eu || 0)), longe = l.at(-1).eu && v.p > 5;
+  return `<h3>Prêmios individuais</h3><div class="abas cor">${c.map(q => `<button data-r="${q.k}" aria-pressed="${q === v}">${q.nome}</button>`).join('')}</div>
+  <p class="oq">${titulo}</p>
+  <table class="rk"><thead><tr><th>#</th><th>Jogador</th>${v.k === 'bola' ? '' : '<th>Gols</th>'}${v.k === 'art' ? '' : '<th>Pontos</th>'}</tr></thead><tbody>${l.map((q, i) => `${q.eu && longe ? '<tr class="pula"><td colspan="4">···</td></tr>' : ''}<tr class="${q.eu ? 'eu' : ''}"><td>${q.eu && longe ? (v.p > 30 ? '30+' : v.p) : i + 1}</td><td><div>${escudo(M.C(q.id))}<span><b>${q.eu ? 'Você' : rival(q.id)}</b><small>${M.C(q.id).nome}</small></span></div></td>${v.k === 'bola' ? '' : `<td>${chu ? (q.eu ? x.gl : golsDe(q.id)) : q.n}</td>`}${v.k === 'art' ? '' : `<td>${br(q.n)}</td>`}</tr>`).join('')}</tbody></table>
+  <p class="dica">${v.venceu ? '<b>O prêmio é seu!</b> ' : v.falta ? `<b>Faltaram ${qtd(v.falta, v.un)} para ganhar.</b> ` : ''}${regra}</p>${v.k === 'bola' ? `<p class="oq">De onde vieram seus ${v.eu} pontos</p><dl class="partes">${x.bola.partes.map(([n, q]) => `<div><dt>${n}</dt><dd>${q}</dd></div>`).join('')}</dl>` : ''}`;
 }
 // Resumo da última temporada: números que correm, comparação com a anterior e as corridas
 const media = (g, j) => (j ? g / j : 0).toFixed(2).replace('.', ',');
@@ -160,7 +173,7 @@ function resumoTemp() {
   return `<section class="temp${c.some(q => q.venceu) ? ' ouro' : ''}"><header><small>Temporada ${h.temps.length > 1 ? h.temps[0].ano + ' a ' : ''}${x.ano}</small>${gol() ? '' : `<small>${media(h.g, h.j)} gol por jogo</small>`}</header><h2>${manchete(h)}</h2>
   <div class="placar">${l.map(([t, v, d], i) => `<div class="${i === 1 && recorde(h) ? 'rec' : ''}"><b class="corre">${v}</b><small>${t}</small>${d}</div>`).join('')}</div>
   ${x.com ? `<div class="efeito"><span><small>${M.C(h.clube).nome} sem você</small><b>${x.esp}º</b></span><i>→</i><span><small>Esperado com você</small><b>${x.com}º</b></span><i>→</i><span class="${x.pos < x.esp ? 'bom' : ''}"><small>Terminou em</small><b>${x.pos}º</b></span></div>` : ''}
-  ${c.length ? `<div class="chips">${c.map(q => `<button data-r="${q.k}" data-ver="1" class="${q.venceu ? 'v' : q.p <= 5 ? 'p' : ''}" style="--w:${Math.min(100, 100 * q.eu / Math.max(1, q.l[0][1]))}%"><span>${q.nome}</span><b>${posto(q)}</b></button>`).join('')}</div>` : ''}</section>`;
+  ${c.length ? `<div class="chips">${c.map(q => `<button data-r="${q.k}" data-ver="1" class="${q.venceu ? 'v' : q.p <= 5 ? 'p' : ''}"><span>${q.nome}</span><b>${posto(q)}</b></button>`).join('')}</div>` : ''}</section>`;
 }
 // Os números do resumo e da linha nova sobem do zero
 function sobe() {
@@ -210,15 +223,10 @@ function mini() {
 }
 const encolhe = () => { const m = $('.mini'), c = $('.mesa .cartao'); if (m && c) m.classList.toggle('vis', c.getBoundingClientRect().bottom < $('.topo').offsetHeight + 8); };
 addEventListener('scroll', encolhe, { passive: true }); addEventListener('resize', encolhe);
-// Quanto o clube sobe com você e a chance de título. Fica guardado na decisão para não mudar a cada desenho.
-function efeitoEm(id) {
-  const p = (S.pend.prev ??= {})[id] ??= M.previsao(S, id);
-  return `<span class="pv">${p.com === p.sem ? `<b>${p.com}º</b> favorito` : `${p.sem}º → <b class="${p.com < p.sem ? 'sobe' : 'desce'}">${p.com}º</b> com você`}<small>Título: ${p.tit < 1 ? 'menos de 1' : p.tit}%</small></span>`;
-}
 function cClube(o, i) {
   if (o.tipo === 'parar') return `<button class="carta" data-i="${i}"><b>Aposentar-se</b>${MEDALHA}<small>Encerrar a carreira profissional</small></button>`;
   const c = M.C(o.id), p = M.pais(c.pais);
-  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span>${efeitoEm(o.id)}</button>`;
+  return `<button class="carta" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para' }[o.tipo]}</small><b>${c.nome}</b></span>${escudo(c)}<span><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
 }
 function decisao() {
   const p = S.pend;
