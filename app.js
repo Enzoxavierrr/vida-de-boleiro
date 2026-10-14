@@ -219,7 +219,7 @@ function somas() {
 }
 function cartao() {
   const o = Math.round(S.ovr), mud = S.hist.length ? o - S.hist.at(-1).ovr : 0, c = S.clube != null ? M.C(S.clube) : null, p = M.pais(S.pais);
-  return `<section class="cartao"><div class="ovr ${nivel(o)}"><small>OVR</small>${o}${mud ? `<i class="mud${mud < 0 ? ' cai' : ''}" aria-label="${mud > 0 ? 'Subiu' : 'Caiu'} ${Math.abs(mud)}">${mud > 0 ? '▲' : '▼'} ${Math.abs(mud)}</i>` : ''}</div><div class="quem" style="${c ? cor(c) : '--c:#333'}">${c ? escudo(c, 'fundo') : ''}<div><span class="tag">${bandeira(p)}${p.id}</span><span class="tag p">#${S.num} ${S.pos}</span><h1>${c ? escudo(c) + c.nome : 'Sem clube'}</h1></div><div class="nums"><div><small>Idade</small> ${S.idade}</div><div><small>Valor</small> ${euro(M.valor(S))}</div></div></div></section>`;
+  return `<section class="cartao"><div class="ovr ${nivel(o)}"><small>OVR</small>${o}${mud ? `<i class="mud${mud < 0 ? ' cai' : ''}" aria-label="${mud > 0 ? 'Subiu' : 'Caiu'} ${Math.abs(mud)}">${mud > 0 ? '▲' : '▼'} ${Math.abs(mud)}</i>` : ''}</div><div class="quem" style="${c ? cor(c) : `--c:${p.c1}`}">${c ? escudo(c, 'fundo') : bandeira(p).replace('class="band"', 'class="band fundo"')}<div><span class="tag">${bandeira(p)}${p.id}</span><span class="tag p">#${S.num} ${S.pos}</span><h1>${c ? escudo(c) + c.nome : 'Sem clube'}</h1></div><div class="nums"><div><small>Idade</small> ${S.idade}</div><div><small>Valor</small> ${euro(M.valor(S))}</div></div></div></section>`;
 }
 // Resumo do jogador que gruda embaixo do header quando o cartão sai da tela
 function mini() {
