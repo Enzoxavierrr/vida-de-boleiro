@@ -17,6 +17,11 @@ for (; N < (+process.argv[2] || 3000) && Date.now() - t0 < 25000; N++) {
 // Corridas: quem lidera leva o prêmio, e só quem lidera
 for (let i = 0; i < 40; i++) { const S = M.nova({ nome: 'T', num: 9, pe: 'D', pos: pick(['CA', 'ZAG', 'GOL', 'MEI']), pais: pick(['BRA', 'ING']), ritmo: 'intensa' }); while (S.pend.tipo !== 'fim') S.pend.tipo === 'evento' ? M.escolheEvento(S, 0) : M.escolheOferta(S, 0);
   for (const h of S.hist) for (const x of h.temps) { if (x.prem.includes('Bola de Ouro') !== (x.j >= 18 && x.bola.eu >= x.bola.l[0][1])) throw Error('bola'); if (x.prem.includes('Chuteira de Ouro') !== !!(x.chu && x.chu.eu >= x.chu.l[0][1])) throw Error('chuteira'); if (x.bola.partes.reduce((s, q) => s + q[1], 0) !== x.bola.eu || (S.pos === 'GOL') !== !x.art) throw Error('corridas'); } }
+// Escudo do dia: igual para todos, sem repetir na mesma volta, e a sequência conta certo
+{ const E = require('./escudo.js'), n = E.POOL.length, volta = Array.from({ length: n }, (_, i) => E.doDia(i + 1)); if (n < 90 || new Set(volta).size !== n || volta.some(x => x == null) || E.doDia(5) !== volta[4] || E.doDia(n + 1) == null) throw Error('escudo: sorteio');
+  if (E.hoje(Date.parse('2026-12-23T02:59:59Z')) !== 1 || E.hoje(Date.parse('2026-12-23T03:00:00Z')) !== 2) throw Error('escudo: virada do dia');
+  const a = volta[0], o = volta.slice(1, 7); if (E.estado(a, [o[0], a]) !== 'ganhou' || E.estado(a, o) !== 'perdeu' || E.estado(a, o.slice(0, 5)) !== 'jogando' || E.dicas(a, 5).length !== 5) throw Error('escudo: regra');
+  let s = E.anota(E.vazio(), 1, true, 2); s = E.anota(s, 1, true, 2); s = E.anota(s, 2, true, 6); if (s.j !== 2 || s.seq !== 2) throw Error('escudo: sequência'); s = E.anota(s, 4, true, 1); if (s.seq !== 1 || s.max !== 2) throw Error('escudo: dia pulado'); if (E.anota(s, 5, false, 6).seq !== 0) throw Error('escudo: derrota'); }
 // Efeito do jogador: OVR alto num time médio tem de subir a colocação e a chance de título
 { const c = D.CLUBES.find(x => x.nome === 'Everton'), S = M.nova({ nome: 'T', num: 9, pe: 'D', pos: 'CA', pais: 'ING', ritmo: 'intensa' }); S.idade = 25; S.ovr = 88; const a = M.previsao(S, c.id); S.imp = { [c.id]: 9 }; const b = M.previsao(S, c.id); if (!(a.com < a.sem && b.com <= a.com && b.tit > a.tit)) throw Error('efeito'); }
 function int2() { return Math.random() < .5 ? 0 : 1; }
