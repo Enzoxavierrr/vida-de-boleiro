@@ -31,7 +31,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
 - **12 eventos de carreira**, com as chances de cada resultado à vista.
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
-- **Escudo do dia**: um escudo borrado por dia, igual para todos. São seis chances, com uma dica a cada erro, sequência de dias, resultado para copiar e modo treino.
+- **Escudo do dia**: um escudo borrado por dia, igual para todos. São seis chances, com uma dica a cada erro, botão para passar quando não souber, sequência de dias, resultado para copiar e modo treino.
 - **Progresso salvo no navegador**, sem cadastro.
 
 <img src="docs/celular.jpg" width="300" alt="Tela no celular, com a ficha do jogador, o resumo da temporada e as propostas de clubes">

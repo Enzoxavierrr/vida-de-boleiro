@@ -26,8 +26,10 @@ const Escudo = (() => {
     const c = clube(alvo), n = c.nome;
     return [['País', D.PAISES.find(p => p.id === c.pais).nome], ['Liga', liga(c)], ['Cores', 'Veja no escudo'], ['Começa com', n[0]], ['Nome', [...n].map((l, i) => i === 0 || /[^\p{L}\d]/u.test(l) || i === n.length - 1 ? l : '_').join('')]].slice(0, erros);
   }
+  // Chute 0 é "não sei": gasta a chance e libera a dica
+  const PASSA = 0;
   // [mesmo país, mesma liga]
-  const compara = (id, alvo) => { const a = clube(id), b = clube(alvo); return [a.pais === b.pais, a.pais === b.pais && a.div === b.div]; };
+  const compara = (id, alvo) => { if (id === PASSA) return [false, false]; const a = clube(id), b = clube(alvo); return [a.pais === b.pais, a.pais === b.pais && a.div === b.div]; };
   // Guarda o resultado do dia nas estatísticas, uma vez só
   function anota(st, dia, ganhou, n) {
     if (st.ultimo === dia) return st;
@@ -35,7 +37,7 @@ const Escudo = (() => {
     return { j: st.j + 1, v: st.v + (ganhou ? 1 : 0), seq, max: Math.max(st.max, seq), em, ultimo: dia };
   }
   const vazio = () => ({ j: 0, v: 0, seq: 0, max: 0, em: Array(CHANCES).fill(0), ultimo: 0 });
-  const texto = (dia, alvo, chutes, link) => { const g = chutes.includes(alvo); return `Escudo do dia #${dia}: ${g ? chutes.length : 'X'}/${CHANCES}\n${Array.from({ length: CHANCES }, (_, i) => i >= chutes.length ? '⬛' : chutes[i] === alvo ? '🟩' : compara(chutes[i], alvo)[0] ? '🟨' : '🟥').join('')}\n${link}`; };
-  return { CHANCES, POOL, hoje, falta, doDia, sorteia, estado, dicas, compara, anota, vazio, texto };
+  const texto = (dia, alvo, chutes, link) => { const g = chutes.includes(alvo); return `Escudo do dia #${dia}: ${g ? chutes.length : 'X'}/${CHANCES}\n${Array.from({ length: CHANCES }, (_, i) => i >= chutes.length ? '⬛' : chutes[i] === PASSA ? '⬜' : chutes[i] === alvo ? '🟩' : compara(chutes[i], alvo)[0] ? '🟨' : '🟥').join('')}\n${link}`; };
+  return { CHANCES, PASSA, POOL, hoje, falta, doDia, sorteia, estado, dicas, compara, anota, vazio, texto };
 })();
 if (typeof module !== 'undefined') module.exports = Escudo;

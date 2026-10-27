@@ -272,25 +272,25 @@ function diario(antes) {
   if (!DI || !DI.treino && DI.dia !== Escudo.hoje()) partida();
   const n = DI.chutes.length, fim = Escudo.estado(DI.alvo, DI.chutes), acabou = fim !== 'jogando', c = M.C(DI.alvo), st = salvoDia().st, dicas = Escudo.dicas(DI.alvo, acabou ? 0 : n);
   const filtro = k => `blur(${k >= BORRA.length ? 0 : BORRA[k]}px) grayscale(${k >= 3 ? 0 : 1})`, agora = acabou ? 'none' : filtro(n);
-  const chute = id => { if (id === DI.alvo) return `<li class="certo">${escudo(M.C(id))}<b>${M.C(id).nome}</b><span>Acertou!</span></li>`; const [p, l] = Escudo.compara(id, DI.alvo); return `<li class="${p ? 'perto' : ''}">${escudo(M.C(id))}<b>${M.C(id).nome}</b><span>${l ? 'Mesma liga' : p ? 'Mesmo país, outra liga' : 'Outro país'}</span></li>`; };
+  const chute = id => { if (id === Escudo.PASSA) return '<li class="passou"><i>?</i><b>Não sei</b><span>Passou</span></li>'; if (id === DI.alvo) return `<li class="certo">${escudo(M.C(id))}<b>${M.C(id).nome}</b><span>Acertou!</span></li>`; const [p, l] = Escudo.compara(id, DI.alvo); return `<li class="${p ? 'perto' : ''}">${escudo(M.C(id))}<b>${M.C(id).nome}</b><span>${l ? 'Mesma liga' : p ? 'Mesmo país, outra liga' : 'Outro país'}</span></li>`; };
   const placar = [['Jogos', st.j], ['Acertos', st.j ? Math.round(100 * st.v / st.j) + '%' : '0%'], ['Sequência', st.seq], ['Recorde', st.max]], topo = Math.max(...st.em, 1);
-  app.innerHTML = `<section class="dia-esc"><div class="alvo"><div class="moldura${acabou ? ' aberta' : ''}"><img src="${img(`escudos/${DI.alvo}.png`)}" alt="${acabou ? 'Escudo: ' + c.nome : 'Escudo borrado'}" draggable="false" style="filter:${antes == null ? agora : filtro(antes)}"></div><div class="vidas" aria-label="${n} de ${Escudo.CHANCES} chances usadas">${Array.from({ length: Escudo.CHANCES }, (_, i) => `<i class="${i >= n ? '' : DI.chutes[i] === DI.alvo ? 'certo' : 'erro'}"></i>`).join('')}</div></div>
+  app.innerHTML = `<section class="dia-esc"><div class="alvo"><div class="moldura${acabou ? ' aberta' : ''}"><img src="${img(`escudos/${DI.alvo}.png`)}" alt="${acabou ? 'Escudo: ' + c.nome : 'Escudo borrado'}" draggable="false" style="filter:${antes == null ? agora : filtro(antes)}"></div><div class="vidas" aria-label="${n} de ${Escudo.CHANCES} chances usadas">${Array.from({ length: Escudo.CHANCES }, (_, i) => `<i class="${i >= n ? '' : DI.chutes[i] === DI.alvo ? 'certo' : DI.chutes[i] === Escudo.PASSA ? 'passou' : 'erro'}"></i>`).join('')}</div></div>
   <div class="jogo-esc"><header><h1>${DI.treino ? 'Treino' : 'Escudo do dia'}</h1><small>${DI.treino ? 'Não conta para a sequência' : '#' + DI.dia}</small></header>
   ${acabou ? `<div class="fim-esc ${fim}" role="status"><h2>${fim === 'ganhou' ? ['De primeira!', 'Que olho!', 'Mandou bem!', 'Boa!', 'Na raça!', 'No último lance!'][n - 1] : 'Não foi dessa vez'}</h2><p>Resposta: <b>${c.nome}</b>, ${Escudo.dicas(DI.alvo, 2)[1][1]}.</p></div>
     ${DI.treino ? '' : `<div class="tot">${placar.map(([t, v]) => `<div><small>${t}</small>${v}</div>`).join('')}</div><div class="barras" aria-label="Acertos por número de chances">${st.em.map((q, i) => `<div${fim === 'ganhou' && i === n - 1 ? ' class="eu"' : ''}><span>${i + 1}</span><i style="--w:${100 * q / topo}%">${q}</i></div>`).join('')}</div>`}
     <div class="par">${DI.treino ? '<button class="bt b" data-a="hoje">Escudo do dia</button><button class="bt a" data-a="treino">Outro escudo</button>' : '<button class="bt b" data-a="treino">Treinar</button><button class="bt a" data-a="contar">Copiar resultado</button>'}</div>${DI.treino ? '' : `<p class="prox">Próximo escudo em <b id="falta">${relogio()}</b></p>`}`
-  : `<p class="regra">${n ? '' : 'De que clube é este escudo? Você tem 6 chances. A cada erro ele fica mais nítido e sai uma dica.'}</p>${dicas.length ? `<dl class="dicas">${dicas.map(([t, v], i) => `<div class="${i === n - 1 ? 'nova' : ''}"><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}<div class="busca-esc"><input id="chute" placeholder="Digite o nome do clube" aria-label="Nome do clube" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="sug" id="sug"></div></div>`}
+  : `<p class="regra">${n ? '' : 'De que clube é este escudo? Você tem 6 chances. A cada erro ele fica mais nítido e sai uma dica.'}</p>${dicas.length ? `<dl class="dicas">${dicas.map(([t, v], i) => `<div class="${i === n - 1 ? 'nova' : ''}"><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}<div class="busca-esc"><input id="chute" placeholder="Digite o nome do clube" aria-label="Nome do clube" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="sug" id="sug"></div></div><button class="passar" data-a="passar"><b>${n === Escudo.CHANCES - 1 ? 'Não sei, mostrar a resposta' : 'Não sei, passar'}</b><small>${n === Escudo.CHANCES - 1 ? 'Era a sua última chance' : 'Gasta uma chance e libera uma dica'}</small></button>`}
   ${n ? `<ol class="chutes">${DI.chutes.map(chute).reverse().join('')}</ol>` : ''}</div></section>`;
   if (antes != null) requestAnimationFrame(() => requestAnimationFrame(() => { const x = $('.moldura img'); if (x) x.style.filter = acabou ? 'blur(0px) grayscale(0)' : agora; }));
 }
 function chuta(id) {
   if (!DI || !DI.treino && DI.dia !== Escudo.hoje()) { partida(); return diario(); } // virou o dia com a página aberta
-  if (Escudo.estado(DI.alvo, DI.chutes) !== 'jogando' || DI.chutes.includes(id)) return;
+  if (Escudo.estado(DI.alvo, DI.chutes) !== 'jogando' || id !== Escudo.PASSA && DI.chutes.includes(id)) return;
   const antes = DI.chutes.length; DI.chutes = [...DI.chutes, id];
   const e = Escudo.estado(DI.alvo, DI.chutes);
   if (!DI.treino) { const st = salvoDia().st; guarda(CD, { dia: DI.dia, chutes: DI.chutes, st: e === 'jogando' ? st : Escudo.anota(st, DI.dia, e === 'ganhou', DI.chutes.length) }); }
   diario(antes);
-  if (e === 'jogando') { if (matchMedia('(hover: hover)').matches) $('#chute').focus({ preventScroll: true }); } else $('.fim-esc').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (e === 'jogando') { if (id !== Escudo.PASSA && matchMedia('(hover: hover)').matches) $('#chute').focus({ preventScroll: true }); } else $('.fim-esc').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 setInterval(() => { const x = $('#falta'); if (!x) return; if (DI && !DI.treino && DI.dia !== Escudo.hoje()) { partida(); diario(); } else x.textContent = relogio(); }, 2e4);
 // Chamada na página inicial
@@ -375,6 +375,7 @@ document.addEventListener('click', e => {
   if (d.a === 'fecha') dlg.close(); else if (d.a === 'conquistas') conquistas(); else if (d.a === 'resumo') resumo();
   else if (d.a === 'copiar') navigator.clipboard.writeText(texto()).then(() => b.textContent = 'Copiado', () => b.textContent = 'O navegador não deixou copiar');
   else if (d.a === 'contar') navigator.clipboard.writeText(Escudo.texto(DI.dia, DI.alvo, DI.chutes, location.origin)).then(() => b.textContent = 'Copiado', () => b.textContent = 'O navegador não deixou copiar');
+  else if (d.a === 'passar') chuta(Escudo.PASSA);
   else if (d.a === 'diario' || d.a === 'hoje') { partida(); vai('diario'); } else if (d.a === 'treino') { partida(true); vai('diario'); }
   else if (d.a === 'continuar') vai('jogo');
   else if (d.a === 'nova') { S = M.nova({ ...F, nome: F.nome.trim() || 'Sobrenome', num: +F.num || 10 }); guarda(CH, S); vai('jogo'); }
