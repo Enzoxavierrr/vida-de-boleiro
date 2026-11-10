@@ -1,6 +1,8 @@
 // Telas do jogo. As regras ficam em motor.js e o conteúdo em dados.js.
 {
-const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#janela'), M = Motor, CH = 'simulador-carreira';
+const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#janela'), M = Motor;
+// Carreira completa, em teste: só existe quando a página carrega fora-tela.js. No jogo normal X é null e nada muda.
+const X = window.FORA || null, CH = X ? X.chave : 'simulador-carreira';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pega = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, guarda = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let S = pega(CH), feitas = pega(CH + '-conquistas') || [], tela = 'inicio', F = { pais: null, nome: '', num: 10, pe: 'Direita', pos: null, ritmo: 'intensa' }, busca = '', travado = false, vendo = { h: -1, t: 9 }, corridaVista = 'art', secao = 'tab';
@@ -244,7 +246,7 @@ const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map((
 function jogo(nova, menos) {
   if (S.pend.tipo === 'fim') { feitas = [...new Set([...feitas, ...S.pend.got])]; guarda(CH + '-conquistas', feitas); }
   if (nova || !S.hist[vendo.h]) vendo = { h: S.hist.length - 1, t: 9 };
-  app.innerHTML = `${mini()}<div class="mesa"><div class="ficha">${cartao()}<div class="estante">${vitrine(menos)}${S.hist.length ? somas() : ''}</div></div><div class="lance">${festa()}${resumoTemp()}${decisao()}</div>${tabela(nova)}<aside>${painel()}</aside></div>` + `<p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  app.innerHTML = `${mini()}<div class="mesa"><div class="ficha">${cartao()}${X ? X.painel(S) : ''}<div class="estante">${vitrine(menos)}${S.hist.length ? somas() : ''}</div></div><div class="lance">${festa()}${resumoTemp()}${X ? X.zona(S, decisao) : decisao()}</div>${tabela(nova)}<aside>${painel()}</aside></div>` + `<p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
   encolhe();
 }
 
@@ -337,7 +339,9 @@ async function roleta(ops, k) {
 function decide(b) {
   if (travado) return;
   const i = +b.dataset.i, ev = S.pend.tipo === 'evento', y = scrollY; let k = -1;
+  X?.antes(S);
   if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i);
+  X?.depois(S);
   guarda(CH, S); travado = true;
   app.querySelectorAll('.carta').forEach(x => x.disabled = true); b.classList.add('foi');
   (async () => {
@@ -403,6 +407,7 @@ if (S) for (const h of S.hist) {
   h.tit = h.temps.flatMap(x => x.tit); h.prem = h.temps.flatMap(x => x.prem);
 }
 if (S) S.sel.tit = S.sel.tit.filter(M.foto);
+X?.liga({ S: () => S, guarda: () => guarda(CH, S), decisao, abre });
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, F, tela }));
 const liga = d => { if (d?.F) { F = d.F; S = d.S || S; tela = d.tela || tela; } app.className = tela; menu(); desenha(); aparece(); };
 hot?.ready ? hot.ready(liga) : liga(hot?.data);

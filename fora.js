@@ -1,5 +1,5 @@
-// Vida fora de campo (em teste): mensagens e regras. A tela fica em fora-tela.js.
-// Só lê a carreira. Nada aqui altera OVR, clube, gols ou títulos.
+// Carreira completa (em teste): coletivas, mensagens e pressão ligadas ao modo carreira. A tela fica em fora-tela.js.
+// O estado fica em S.vida. Para o motor, só sai S.extra: OVR, minutos e chance de o clube vender você.
 const Fora = (() => {
   const no = typeof module !== 'undefined', M = no ? require('./motor.js') : Motor;
 
@@ -97,7 +97,7 @@ const Fora = (() => {
       { r: 'Vou lá e assumo', ef: [[65, 'Teve vaia, mas terminou em aplauso.', { t: 14 }], [35, 'Não deixaram você falar. Mas viram que você foi.', { t: 3, g: 5 }]] },
       { r: 'Gravo um vídeo pedindo desculpa', ef: [[100, 'Pareceu texto de assessoria.', { t: -4 }]] },
       { r: 'Saio pelos fundos', ef: [[100, 'A gente viu o carro.', { t: -14 }]] }] },
-    { id: 'chegada', de: 'mkt', msg: 'Bem-vindo! Na apresentação, a torcida quer ver você fazer alguma coisa. Ideias?', se: c => c.mudou, peso: 2, ops: [
+    { id: 'chegada', de: 'mkt', msg: 'Clube novo, cara nova! A torcida quer conhecer você. O que a gente grava?', se: c => c.mudou, peso: 2, ops: [
       { r: 'Aprendo o hino do clube', ef: [[80, 'Cantou inteiro! Tem gente tatuando seu nome.', { t: 13 }], [20, 'Trocou um verso pelo do rival. Riram muito.', { t: 5 }]] },
       { r: 'Embaixadinha com a camisa 10 do ídolo', ef: [[55, 'Cem toques sem deixar cair!', { t: 10 }], [45, 'A bola caiu no terceiro toque...', { t: -4, g: 4 }]] },
       { r: 'Só um aceno', ef: [[100, 'Tudo certo. Foi rapidinho.', { g: 2 }]] }] },
@@ -136,57 +136,178 @@ const Fora = (() => {
       { r: 'Reunir o time antigo pra uma pelada', ef: [[100, 'Leva água, que ninguém mais corre.', { g: 14 }]] }] },
   ];
 
-  // A carreira vira uma lista simples, um item por temporada
-  const anos = S => S.hist.flatMap(h => h.temps.map((x, i) => ({ ano: x.ano, idade: x.idade, clube: h.clube, ovr: h.ovr, j: x.j, g: x.g, a: x.a, pos: x.pos, liga: x.liga, nota: x.nota, tit: x.tit.length, sobe: !!h.sobe && i === h.temps.length - 1, cai: !!h.cai && i === h.temps.length - 1 })));
-  const chave = S => [S.nome, S.num, S.pos, S.pais, S.hist[0]?.clube, S.hist[0]?.temps[0].j, S.hist[0]?.temps[0].g].join('|');
-  const acabou = S => S.pend?.tipo === 'fim';
-  const nova = k => ({ k, v: { t: 50, g: 50, f: 60 }, saldo: 0, marcas: {}, usados: {}, log: [], atual: null });
-  const salario = a => Math.round(M.valor({ ovr: a.ovr, idade: a.idade }) * .15);
+  /* Coletivas. Mesmos campos das mensagens, com q no lugar de msg.
+     p: 1 na resposta = você prometeu ficar no clube. Prometer e sair custa caro.
+     {clube}, {pos}, {Gols}, {vezes}, {antigo} e {proposta} são trocados pelos dados da sua temporada. */
+  const COLETIVAS = [
+    { id: 'c-traiu', q: 'Você prometeu ficar no {antigo} e saiu. O que mudou?', se: c => c.antigo, peso: 99, volta: 1, ops: [
+      { r: 'Errei em prometer. Peço desculpa', ef: [[100, 'Pegou bem admitir. A poeira baixou.', { t: 9 }]] },
+      { r: 'Futebol também é profissão', ef: [[50, 'Muita gente concordou com você.', { t: 3, g: 4 }], [50, '"Mercenário" ficou o dia todo entre os assuntos do momento.', { t: -8 }]] },
+      { r: 'Próxima pergunta', ef: [[100, 'O silêncio respondeu por você.', { t: -7 }]] }] },
+    { id: 'c-titulo', q: '{clube} campeão! De quem é este título?', se: c => c.tit > 0, peso: 7, volta: 1, ops: [
+      { r: 'Do grupo todo, até do roupeiro', ef: [[100, 'O roupeiro chorou ao vivo.', { g: 12, t: 3 }]] },
+      { r: 'Da torcida, que nunca parou de cantar', ef: [[100, 'Sua fala virou faixa na arquibancada.', { t: 12 }]] },
+      { r: 'Meu. É só olhar os números', ef: [[45, 'A frase virou camiseta.', { t: 10, g: -7 }], [55, 'O vestiário leu. E não gostou.', { g: -14, t: -2 }]] }] },
+    { id: 'c-queda', q: 'O {clube} caiu. Você se sente culpado?', se: c => c.cai, peso: 9, volta: 1, ops: [
+      { r: 'Sim. E eu fico para subir de novo', p: 1, ef: [[100, 'Na pior noite do clube, ganharam um líder.', { t: 14, g: 5 }]] },
+      { r: 'Faltou time', ef: [[100, 'Seus colegas ouviram do vestiário.', { g: -15, t: -3 }]] },
+      { r: 'Hoje eu não consigo falar', ef: [[100, 'Você saiu chorando. Uns entenderam, outros não.', { t: -3, f: 3 }]] }] },
+    { id: 'c-acesso', q: 'O {clube} subiu! Dá para sonhar alto?', se: c => c.sobe, peso: 7, volta: 1, ops: [
+      { r: 'Vamos brigar pelo título', ef: [[50, 'A venda de camisas disparou.', { t: 11 }], [50, 'O técnico pediu menos, bem menos.', { t: 5, g: -6 }]] },
+      { r: 'Primeiro, 45 pontos', ef: [[100, 'Resposta de veterano. O grupo gostou.', { g: 8 }]] }] },
+    { id: 'c-futuro', q: 'O {proposta} quer contratar você. Vai sair do {clube}?', se: c => c.proposta, peso: 5, volta: 1, ops: [
+      { r: 'Meu lugar é aqui', p: 1, ef: [[100, 'A torcida gravou. E não vai esquecer.', { t: 12 }]] },
+      { r: 'Vou ouvir a proposta', ef: [[100, 'Sincero. A arquibancada torceu o nariz.', { t: -6 }]] },
+      { r: 'Quem cuida disso é o meu empresário', ef: [[100, 'Resposta padrão, manchete padrão.', { t: -2 }]] }] },
+    { id: 'c-bola', q: 'A Bola de Ouro é sua! Para quem vai?', se: c => c.bola, peso: 12, volta: 1, ops: [
+      { r: 'Para a minha mãe', ef: [[100, 'Ela gritou tão alto que a rua inteira saiu para ver.', { f: 16, t: 4 }]] },
+      { r: 'Para os meus companheiros', ef: [[100, 'Cada um recebeu uma miniatura.', { g: 15 }]] },
+      { r: 'Para quem duvidou de mim', ef: [[100, 'Discurso repetido mil vezes na TV.', { t: 9, g: -3 }]] }] },
+    { id: 'c-seca', q: '{Gols} na temporada. O que está acontecendo?', se: c => c.ataque && c.g < 6 && c.j >= 15, peso: 4, volta: 1, ops: [
+      { r: 'Atacante vive de fase. Vai passar', ef: [[100, 'O capitão te defendeu depois.', { g: 5, t: -2 }]] },
+      { r: 'A bola não chega em mim', ef: [[100, 'Os meias adoraram. Só que não.', { g: -11 }]] },
+      { r: 'A culpa é minha. Vou treinar o dobro', ef: [[100, 'Você foi o último a sair do CT.', { t: 8 }]] }] },
+    { id: 'c-artilheiro', q: '{Gols}! Você já é o melhor do país?', se: c => c.g >= 20, peso: 4, volta: 1, ops: [
+      { r: 'Sou. E ainda vou melhorar', ef: [[60, 'Marra de craque. A torcida ama.', { t: 11, g: -3 }], [40, 'Virou piada no programa da noite.', { t: -5 }]] },
+      { r: 'Sem o time eu não faço nem cinco', ef: [[100, 'O elenco pagou o seu almoço.', { g: 11 }]] }] },
+    { id: 'c-banco', q: 'Você jogou só {vezes}. Está satisfeito no banco?', se: c => c.j < 16, peso: 5, volta: 1, ops: [
+      { r: 'Ninguém gosta de banco. Quero jogar', ef: [[50, 'O técnico respeitou a sinceridade.', { t: 5, g: 3 }], [50, 'O técnico soube pela TV. Péssimo jeito.', { g: -10 }]] },
+      { r: 'Respeito quem está jogando', ef: [[100, 'O titular te agradeceu em particular.', { g: 9 }]] },
+      { r: 'Se não me querem, tem quem queira', ef: [[100, 'A torcida entendeu como despedida.', { t: -10, g: -4 }]] }] },
+    { id: 'c-idolo', q: 'Já comparam você com os maiores ídolos do {clube}. É justo?', se: c => c.nota >= 7.6, peso: 3, ops: [
+      { r: 'Ainda não ganhei o que eles ganharam', ef: [[100, 'Um ídolo antigo te ligou para agradecer.', { t: 10, g: 4 }]] },
+      { r: 'Já passei de alguns', ef: [[40, 'A nova geração concorda.', { t: 7, g: -4 }], [60, 'O ídolo respondeu. E doeu.', { t: -10 }]] }] },
+    { id: 'c-trave', q: '{pos}º lugar. O que faltou para o {clube} ser campeão?', se: c => c.pos > 1 && c.pos < 5 && !c.tit, peso: 3, volta: 1, ops: [
+      { r: 'Faltei eu em jogos grandes', ef: [[100, 'Assumiu a bronca. O grupo te abraçou.', { g: 9, t: 3 }]] },
+      { r: 'Faltou reforço. A diretoria sabe', ef: [[55, 'A torcida fez coro com você.', { t: 9 }], [45, 'A diretoria chamou para uma conversa.', { t: 3, g: -7 }]] },
+      { r: 'Faltou sorte', ef: [[100, 'Ninguém comprou, mas ninguém brigou.', { t: -2 }]] }] },
+    { id: 'c-ruim', q: 'O {clube} terminou em {pos}º. A torcida tem direito de cobrar?', se: c => c.pos >= 11 && !c.cai, peso: 3, volta: 1, ops: [
+      { r: 'Tem, e eu cobraria também', ef: [[100, 'A faixa de protesto saiu do portão.', { t: 11 }]] },
+      { r: 'Quem está de fora não sabe de nada', ef: [[100, 'Agora tem uma faixa só para você.', { t: -13, g: 3 }]] },
+      { r: 'Estamos trabalhando', ef: [[100, 'Mais uma para a coleção de frases prontas.', { g: 3, t: -2 }]] }] },
+    { id: 'c-crise', q: 'Seu nome foi vaiado ontem. Você ouviu?', se: c => c.v.t < 32, peso: 8, volta: 1, ops: [
+      { r: 'Ouvi. Vou transformar em aplauso', ef: [[70, 'Na volta, metade do estádio já aplaudiu.', { t: 15 }], [30, 'Bonito. Agora falta o campo.', { t: 4 }]] },
+      { r: 'Podem vaiar, eu não ligo', ef: [[100, 'Eles ligaram. E vaiaram mais.', { t: -9 }]] },
+      { r: 'Dói mais na minha família', ef: [[100, 'Muita gente parou para pensar.', { t: 9, f: 6 }]] }] },
+    { id: 'c-novo', q: 'Por que o {clube}?', se: c => c.mudou && !c.antigo, peso: 4, volta: 1, ops: [
+      { r: 'Vim para ganhar títulos', ef: [[100, 'Gostaram da ambição. Agora vão cobrar.', { t: 9 }]] },
+      { r: 'Torço por este clube desde pequeno', ef: [[50, 'Acharam até sua foto de criança com a camisa!', { t: 14 }], [50, 'Acharam sua foto de criança. Com a camisa do rival.', { t: -9 }]] },
+      { r: 'O projeto me convenceu', ef: [[100, 'Todo reforço fala isso. Tudo bem.', { g: 3 }]] }] },
+    { id: 'c-parar', q: 'Você já pensa em parar?', se: c => c.idade >= 33, peso: 3, volta: 1, ops: [
+      { r: 'Só paro quando a perna mandar', ef: [[100, 'Aplausos até dos repórteres.', { t: 8 }]] },
+      { r: 'Todo dia. E todo dia eu desisto da ideia', ef: [[100, 'Os mais novos ouviram com atenção.', { g: 8 }]] },
+      { r: 'Às vezes, quando ligo para casa', ef: [[100, 'Em casa, comemoraram baixinho.', { f: 9, t: -2 }]] }] },
+    { id: 'c-garoto', q: 'Você tem {idade} anos. Como é jogar com quem via na TV?', se: c => c.idade <= 19, peso: 3, ops: [
+      { r: 'Peço conselho todo dia', ef: [[100, 'Os veteranos te adotaram.', { g: 11 }]] },
+      { r: 'Agora são eles que me veem na TV', ef: [[50, 'Ousado! A torcida adorou.', { t: 11, g: -5 }], [50, 'Te botaram para carregar as bolas o mês todo.', { g: -8, t: 3 }]] }] },
+    { id: 'c-tecnico', q: 'Você foi substituído e não cumprimentou o técnico. Por quê?', ops: [
+      { r: 'Erro meu. Já pedi desculpa', ef: [[100, 'O técnico confirmou e fez piada.', { g: 8 }]] },
+      { r: 'Eu estava bem no jogo', ef: [[50, 'A torcida concorda: não era para sair.', { t: 9, g: -6 }], [50, 'O técnico esfriou com você.', { g: -11 }]] },
+      { r: 'Nem percebi', ef: [[100, 'O vídeo mostra que percebeu.', { t: -5 }]] }] },
+    { id: 'c-selecao', q: 'Clube ou seleção: onde você é mais feliz?', se: c => c.conv, peso: 2, ops: [
+      { r: 'A seleção é o sonho de criança', ef: [[100, 'Sua mãe guardou o recorte do jornal.', { f: 8, t: -3 }]] },
+      { r: 'O {clube} é a minha casa', ef: [[100, 'A arquibancada cantou seu nome.', { t: 10 }]] }] },
+    { id: 'c-classico', q: 'Vem clássico aí. Algum recado para o rival?', ops: [
+      { r: 'Podem preparar o lenço', ef: [[50, 'Ganharam, e você regeu a torcida.', { t: 15 }], [50, 'Perderam. O rival fez a festa com a sua frase.', { t: -11 }]] },
+      { r: 'Respeito, mas vamos ganhar', ef: [[100, 'Firme e sem polêmica.', { t: 4, g: 4 }]] }] },
+    { id: 'c-juiz', q: 'O que achou da arbitragem?', ops: [
+      { r: 'Um assalto', ef: [[50, 'A torcida assinou embaixo.', { t: 9 }], [50, 'Veio multa, e das grandes.', { t: 6, d: -.12 }]] },
+      { r: 'Não falo de arbitragem', ef: [[100, 'Capitão aprovou a calma.', { g: 5 }]] }] },
+    { id: 'c-salario', q: 'Dizem que você é o mais bem pago do elenco. Vale tudo isso?', se: c => c.ovr >= 74, ops: [
+      { r: 'Quem paga acha que vale', ef: [[100, 'Resposta afiada. O grupo achou desnecessária.', { t: 4, g: -7 }]] },
+      { r: 'Dou o bicho deste mês aos funcionários', ef: [[100, 'Teve fila para te abraçar no refeitório.', { g: 12, t: 5, d: -.08 }]] },
+      { r: 'Salário não se comenta', ef: [[100, 'Assunto encerrado.', { g: 1 }]] }] },
+    { id: 'c-noite', q: 'Fotos suas numa festa saíram antes do jogo. Quer comentar?', se: c => c.idade >= 19, ops: [
+      { r: 'Era minha folga', ef: [[60, 'Era mesmo. Assunto morreu.', { t: 2 }], [40, 'Era folga, mas às 5 da manhã...', { t: -8 }]] },
+      { r: 'Errei, e já conversei em casa', ef: [[100, 'Sua mãe confirmou que conversou. Bastante.', { t: 5, f: 3 }]] },
+      { r: 'Quem nunca?', ef: [[50, 'O país inteiro riu junto.', { t: 9 }], [50, 'O técnico não riu.', { g: -9 }]] }] },
+  ];
+  const TODAS = [...SITUACOES, ...COLETIVAS];
+
+  // Quando cada medidor pesa em campo. ovr: soma no OVR; vaga: multiplica seus minutos; vende: chance extra de o clube vender você
+  const BAIXO = 32, ALTO = 75;
+  const PESO = {
+    t: { baixo: [{ ovr: -1, vende: .35 }, 'Pede sua saída: -1 OVR'], alto: [{ ovr: 1, vende: -.1 }, 'Joga junto: +1 OVR'] },
+    g: { baixo: [{ vaga: .75 }, 'Isolou você: menos minutos'], alto: [{ vaga: 1.12 }, 'Joga por você: mais minutos'] },
+    f: { baixo: [{ ovr: -2 }, 'Cabeça longe: -2 OVR'], alto: [{ ovr: 1 }, 'Cabeça em paz: +1 OVR'] },
+  };
+  const estado = (V, k) => V.v[k] < BAIXO ? 'baixo' : V.v[k] >= ALTO ? 'alto' : '';
+  const aviso = (V, k) => estado(V, k) ? PESO[k][estado(V, k)][1] : '';
+
+  const nova = () => ({ v: { t: 50, g: 50, f: 60 }, saldo: 0, marcas: {}, usados: {}, log: [], fila: [], total: 0, atual: null, eco: null, promessa: null, antigo: null, crise: false, grito: '' });
+  const vida = S => S.vida ??= nova();
+  const salario = S => Math.round(M.valor(S) * .15);
   const lim = n => Math.max(0, Math.min(100, Math.round(n)));
   const mexe = (V, k, n) => { const antes = V.v[k]; V.v[k] = lim(antes + n); return V.v[k] - antes; };
+  const plural = (n, a, b) => n === 0 ? `Nenhum ${a}` : `${n} ${n === 1 ? a : b}`;
 
-  // Abre a mensagem da próxima temporada. Devolve null se você já respondeu a todas.
-  function abre(V, lista, info) {
-    const i = V.log.length; if (V.atual) return V.atual; if (i >= lista.length) return null;
-    const a = lista[i], ant = lista[i - 1], mudou = !!ant && ant.clube !== a.clube, sal = salario(a);
-    if (mudou) { V.v.t = lim(50 + (V.v.t - 50) * .5); V.v.g = lim(50 + (V.v.g - 50) * .6); } // clube novo, recomeço
-    mexe(V, 't', a.tit * 4 + (a.sobe ? 5 : 0) - (a.cai ? 9 : 0) + (a.nota >= 7.5 ? 3 : a.nota < 5.5 ? -3 : 0)); mexe(V, 'f', -2);
-    V.saldo += Math.round(sal * .35);
-    const c = { ...a, i, mudou, v: V.v, m: V.marcas, longe: M.C(a.clube).pais !== info.pais, desde: k => V.marcas[k] == null ? -1 : i - V.marcas[k], fim: info.fim && i === lista.length - 1 };
-    const livres = SITUACOES.filter(s => (!s.se || s.se(c)) && (V.usados[s.id] == null || s.volta && i - V.usados[s.id] >= 4));
-    let r = Math.random() * livres.reduce((n, s) => n + (s.peso || 1), 0), s = livres.find(x => x.peso >= 99) || livres.find(x => (r -= x.peso || 1) < 0) || livres[0];
-    if (s) V.usados[s.id] = i;
-    return V.atual = { id: s?.id || null, sal, mudou };
+  // Tudo o que as perguntas podem consultar sobre a última temporada
+  function contexto(S) {
+    const V = vida(S), h = S.hist.at(-1), ant = S.hist.at(-2), x = h.temps.at(-1), p = S.pend, alvo = p.tipo === 'ofertas' && p.modo === 'janela' && p.ops.find(o => o.tipo === 'assinar');
+    return { ano: x.ano, idade: x.idade, clube: M.C(h.clube).nome, ovr: S.ovr, j: Math.round(h.j / h.temps.length), g: Math.round(h.g / h.temps.length), pos: x.pos, nota: x.nota, tit: h.tit.length, sobe: h.temps.some(y => y.sobe), cai: h.temps.some(y => y.cai), bola: h.prem.includes('Bola de Ouro'), conv: x.conv === 'principal', mudou: !!ant && ant.clube !== h.clube, longe: M.C(h.clube).pais !== S.pais, ataque: ['CA', 'PE', 'PD'].includes(S.pos), gol: S.pos === 'GOL',
+      proposta: alvo ? M.C(alvo.id).nome : '', antigo: V.antigo, fim: p.tipo === 'fim', v: V.v, m: V.marcas, i: x.idade - 16, desde: k => V.marcas[k] == null ? -1 : x.idade - V.marcas[k] };
   }
-  const situacao = id => SITUACOES.find(s => s.id === id);
-  const custo = (V, o) => Math.round((o.c || 0) * V.atual.sal);
-  const pode = (V, o) => custo(V, o) <= V.saldo;
+  const troca = (t, c) => t.replace(/\{(\w+)\}/g, (_, k) => ({ Gols: plural(c.g, 'gol', 'gols'), vezes: `${c.j} ${c.j === 1 ? 'vez' : 'vezes'}` })[k] ?? c[k]);
 
-  function responde(V, op) {
-    const { id, sal, mudou } = V.atual, i = V.log.length;
-    if (!id) { V.log.push({ id, mudou }); V.atual = null; return V.log[i]; } // ano tranquilo
-    const o = situacao(id).ops[op]; if (!o || !pode(V, o)) return null;
-    const pago = custo(V, o); let r = Math.random() * 100; const ef = Math.max(0, o.ef.findIndex(e => (r -= e[0]) < 0)), [, , x] = o.ef[ef], muda = {};
+  function gritos(c, V) {
+    if (c.fim) return 'Obrigado por tudo!';
+    const l = c.antigo ? ['Promessa não vale nada mesmo.'] : c.tit ? ['Eu tava lá! É campeão!', 'Pode pedir a estátua.'] : c.cai ? ['Que vergonha.', 'Série de baixo, salário de cima.'] : c.sobe ? ['Subimos! Chora, rival!'] : V.v.t < BAIXO ? ['Não veste mais essa camisa!', 'Pede pra sair!'] : c.j < 16 ? ['Cadê ele? Nem joga!', 'Bota o moleque pra jogar, professor.'] : c.nota >= 7.5 ? ['Joga demais!', 'Não vendam ele nunca.', 'Vale cada centavo.'] : c.ataque && c.g < 6 ? ['Até eu fazia aquele gol.', 'Saudade do camisa 9 antigo.'] : V.v.t >= ALTO ? ['Esse é nosso!', 'Raça e respeito.'] : ['Dá pra cobrar mais.', 'Tá devendo, mas eu confio.', 'Ano que vem vai.'];
+    return l[Math.floor(Math.random() * l.length)];
+  }
+
+  // Antes de jogar a temporada: transforma os medidores em efeito para o motor
+  function antes(S) {
+    const V = vida(S), e = { ovr: 0, vaga: 1, vende: 0 };
+    for (const k in PESO) { const q = estado(V, k); if (q) { const x = PESO[k][q][0]; e.ovr += x.ovr || 0; e.vaga *= x.vaga || 1; e.vende += x.vende || 0; } }
+    S.extra = e; V.crise = V.v.t < BAIXO; V.podiaFicar = S.pend.tipo === 'evento' || !!S.pend.ops?.some(o => o.tipo === 'ficar'); V.jogados = S.hist.length;
+  }
+  // Depois da temporada: reações automáticas e a fila de perguntas
+  function depois(S) {
+    const V = vida(S); V.eco = V.atual = null; V.antigo = null;
+    if (S.hist.length > V.jogados) {
+      const h = S.hist.at(-1), ant = S.hist.at(-2), x = h.temps.at(-1), c0 = contexto(S);
+      if (c0.mudou) { V.v.t = lim(50 + (V.v.t - 50) * .4); V.v.g = lim(50 + (V.v.g - 50) * .5); }
+      if (V.promessa != null) { if (V.promessa !== h.clube && V.podiaFicar) { V.antigo = M.C(V.promessa).nome; mexe(V, 't', -16); } else if (V.promessa === h.clube) mexe(V, 't', 4); }
+      V.promessa = null;
+      mexe(V, 't', c0.tit * 5 + (c0.sobe ? 6 : 0) - (c0.cai ? 14 : 0) + (x.nota >= 7.5 ? 4 : x.nota < 5.6 ? -9 : x.nota < 6.3 ? -5 : 0) - (c0.tit ? 0 : 6) + (x.pos - x.esp >= 5 ? -5 : 0)); mexe(V, 'g', c0.tit ? 3 : 0); mexe(V, 'f', -3);
+      for (const k of ['t', 'g', 'f']) mexe(V, k, (50 - V.v[k]) * (V.v[k] > 50 ? .14 : .04)); // o tempo acalma os extremos
+      V.saldo += Math.round(salario(S) * .35 * h.temps.length);
+    }
+    const c = contexto(S); V.grito = gritos(c, V);
+    V.fila = c.fim ? ['msg'] : [...(c.i === 0 || Math.random() < .85 ? ['col'] : []), ...((c.tit || c.cai || c.antigo || c.bola || V.v.t < BAIXO) && Math.random() < .6 ? ['col'] : []), ...(c.i === 0 || Math.random() < .85 ? ['msg'] : [])];
+    V.total = V.fila.length; proxima(S);
+  }
+  // Sorteia a próxima pergunta da fila
+  function proxima(S) {
+    const V = vida(S), c = contexto(S); V.atual = null;
+    while (V.fila.length && !V.atual) {
+      const tipo = V.fila.shift(), l = (tipo === 'col' ? COLETIVAS : SITUACOES).filter(s => (!s.se || s.se(c)) && (V.usados[s.id] == null || s.volta && c.idade - V.usados[s.id] >= (s.peso >= 7 ? 1 : 4)));
+      let r = Math.random() * l.reduce((n, s) => n + (s.peso || 1), 0); const s = l.find(x => x.peso >= 99) || l.find(x => (r -= x.peso || 1) < 0);
+      if (s) { V.usados[s.id] = c.idade; V.atual = { id: s.id, sal: salario(S), txt: troca(s.q || s.msg, c), rs: s.ops.map(o => troca(o.r, c)) }; }
+    }
+    if (!V.atual) V.antigo = null;
+  }
+  const situacao = id => TODAS.find(s => s.id === id);
+  const custo = (V, o) => Math.round((o.c || 0) * V.atual.sal), pode = (V, o) => custo(V, o) <= V.saldo;
+
+  function responde(S, op) {
+    const V = vida(S); if (!V.atual) return null; const { id, sal, txt, rs } = V.atual, s = situacao(id), o = s.ops[op]; if (!o || !pode(V, o)) return null;
+    const pago = custo(V, o), idade = contexto(S).idade; let r = Math.random() * 100; const ef = o.ef[Math.max(0, o.ef.findIndex(e => (r -= e[0]) < 0))], x = ef[2], muda = {};
     for (const k of ['t', 'g', 'f']) if (x[k]) { const n = mexe(V, k, x[k]); if (n) muda[k] = n; }
-    const antes = V.saldo; V.saldo = Math.max(0, V.saldo - pago + Math.round((x.d || 0) * sal)); if (V.saldo !== antes) muda.d = V.saldo - antes;
-    if (o.m) V.marcas[o.m] = i; if (x.x) delete V.marcas[x.x];
-    V.log.push({ id, op, ef, muda, mudou }); V.atual = null; return V.log[i];
+    const tinha = V.saldo; V.saldo = Math.max(0, V.saldo - pago + Math.round((x.d || 0) * sal)); if (V.saldo !== tinha) muda.d = V.saldo - tinha;
+    if (o.m) V.marcas[o.m] = idade; if (x.x) delete V.marcas[x.x]; if (o.p) V.promessa = S.clube;
+    V.eco = { id, idade, clube: S.clube, txt, r: rs[op], volta: ef[1], muda, p: o.p }; V.log.push(V.eco); if (V.log.length > 60) V.log.shift();
+    proxima(S); return V.eco;
   }
   const historia = V => Object.keys(V.marcas).filter(k => MARCAS[k] && !(TROCA[k] && V.marcas[TROCA[k]] != null)).sort((a, b) => V.marcas[a] - V.marcas[b]).map(k => MARCAS[k]);
   function perfil(V) {
     const { t, g, f } = V.v, m = Math.max(t, g, f);
-    if (Math.min(t, g, f) >= 65) return ['Exemplo dentro e fora', 'Torcida, elenco e família falam de você do mesmo jeito: com carinho.'];
+    if (Math.min(t, g, f) >= 62) return ['Exemplo dentro e fora', 'Torcida, elenco e família falam de você do mesmo jeito: com carinho.'];
     if (m < 45) return ['Talento solitário', 'A bola sempre foi mais fácil do que as pessoas.'];
     if (m === f) return ['Família em primeiro lugar', 'O troféu mais importante sempre foi a mesa cheia no domingo.'];
     if (m === t) return ['Ídolo do povo', 'Seu nome continua sendo cantado mesmo depois do último jogo.'];
     return ['Dono do vestiário', 'Quem jogou com você jogaria de novo amanhã.'];
   }
-  // Carreira de exemplo, para testar sem mexer na sua
-  function exemplo() {
-    const S = M.nova({ nome: 'Exemplo', num: 10, pe: 'Direita', pos: 'CA', pais: 'BRA', ritmo: 'intensa' }); let n = 0;
-    while (S.pend.tipo !== 'fim' && n++ < 200) S.pend.tipo === 'evento' ? M.escolheEvento(S, Math.random() < .5 ? 0 : 1) : M.escolheOferta(S, Math.floor(Math.random() * S.pend.ops.length));
-    return { anos: anos(S), pais: S.pais, fim: true };
-  }
-  return { GENTE, MARCAS, SITUACOES, anos, chave, acabou, nova, abre, situacao, custo, pode, responde, historia, perfil, exemplo };
+  return { GENTE, MARCAS, SITUACOES, COLETIVAS, vida, antes, depois, contexto, estado, aviso, situacao, custo, pode, responde, historia, perfil };
 })();
 if (typeof module !== 'undefined') module.exports = Fora;
