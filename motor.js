@@ -20,7 +20,7 @@ const Motor = (() => {
   const anos = S => D.JOGO.ritmos[S.ritmo].anos;
 
   function nova(f) {
-    const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(74 + 20 * Math.random() ** 1.4), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], idolo: Math.random() < D.JOGO.idolo ? 1 : 0, tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
+    const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(77 + 17 * Math.random() ** 1.4), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], idolo: Math.random() < D.JOGO.idolo ? 1 : 0, tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
     let l = D.CLUBES.filter(c => c.pais === S.pais && c.forca <= 78 && c.div <= 2 && !c.filial);
     if (l.length < 3) l = D.CLUBES.filter(c => c.pais === S.pais);
     // Um dos três convites da base é sempre de um dos seis maiores do país; os outros são sorteados
@@ -240,7 +240,7 @@ const Motor = (() => {
     x.tit = x.tit.filter(foto); h.tit.push(...x.tit); h.prem.push(...x.prem); h.temps.push(x);
 
     // Evolução
-    const i = S.idade; if (x.nota >= 7 && i <= 29) S.pot += r(0, .8) * clamp((97 - S.pot) / 12, 0, 1); // temporada boa aumenta o potencial
+    const i = S.idade; if (x.nota >= 6.8 && i <= 31) S.pot += r(.5, 1.5) * (x.nota >= 7.6 ? 1.4 : 1) * clamp((97 - S.pot) / 12, 0, 1); // temporada boa aumenta o potencial
     const falta = Math.max(-2, S.pot - S.ovr), uso = .5 + .7 * (gigante(c) ? Math.max(t, .7) : t); // treinar num gigante faz crescer mesmo no banco
     S.ovr = clamp(S.ovr + (i <= 19 ? falta * r(.14, .26) * uso : i <= 24 ? falta * r(.12, .26) * uso : i <= 29 ? falta * .16 * uso + r(-.4, .8) : (i <= 33 ? r(-1.4, .4) : i <= 36 ? r(-2.2, -.2) : i <= 39 ? r(-3, -.8) : r(-4.2, -1.6)) + (x.nota >= 7 ? .4 : 0)), 40, 99);
     S.pico = Math.max(S.pico, Math.round(S.ovr)); S.picoV = Math.max(S.picoV, valor(S));
@@ -260,7 +260,7 @@ const Motor = (() => {
     const emprestimos = n => ofertas(S, n, c => c.pais === C(casa).pais && c.forca < C(casa).forca).map(o => ({ ...o, tipo: 'emprestimo' }));
     // Junta propostas sem repetir clube e sem passar do limite de cartas
     const junta = (l, max) => l.filter((o, k) => l.findIndex(x => x.id === o.id) === k).slice(0, max);
-    S.fora = C(S.clube).pais !== S.pais;
+    S.fora = C(S.clube).pais !== S.pais; S.menor = C(S.clube).forca < 74 && S.idade <= 29; // em clube menor aparecem as escolhas de evolução
 
     if (S.emp != null) {
       const l = [...ofertas(S, 1), ...(sorte(.6) ? [{ id: S.clube, tipo: 'renovar' }] : []), ...(sorte(.35) ? emprestimos(1) : [])];
@@ -278,7 +278,7 @@ const Motor = (() => {
     const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 2 && c.forca <= S.ovr + 9), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 36 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
     // A primeira janela depois de chegar a 76 sempre traz um gigante; depois, é frequente
     const elite = S.ovr >= OVR_GIGANTE && S.idade <= 36 ? D.CLUBES.filter(c => gigante(c) && c.id !== casa && c.id !== S.clube) : [], estreia = elite.length && !S.elite && !gigante(C(casa));
-    if (!estreia && !vende && S.idade >= 17 && ev.length && sorte(.4)) { const e = pick(ev); S.usados.push([e.id, S.idade]); return void (S.pend = { tipo: 'evento', id: e.id, sair: ofertas(S, 1)[0].id }); }
+    if (!estreia && !vende && S.idade >= 17 && ev.length && sorte(S.menor ? .5 : .4)) { const evolui = ev.filter(e => e.evolui), e = pick(evolui.length && sorte(.65) ? evolui : ev); S.usados.push([e.id, S.idade]); return void (S.pend = { tipo: 'evento', id: e.id, sair: ofertas(S, 1)[0].id }); }
 
     const fica = { id: casa, tipo: 'ficar' }, reserva = S.idade <= 22 && vaga(S, S.clube) < .4;
     if (!estreia && !vende && reserva && sorte(.35)) {
