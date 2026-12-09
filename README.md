@@ -32,6 +32,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **18 eventos de carreira**. Seis deles são escolhas de evolução, que só aparecem em clube menor e ajudam a crescer.
 - **Potencial que cresce**: temporadas com nota boa aumentam o quanto você ainda pode evoluir.
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
+- **Papel no clube**: cada proposta diz se querem você como estrela, titular, rotação ou promessa, e isso muda seus jogos e sua evolução.
 - **Volta para casa**: a partir dos 33 anos, quem já chegou a 91 de OVR pode voltar ao primeiro clube da carreira.
 - **Escudo do dia**: um escudo borrado por dia, igual para todos. São seis chances, com uma dica a cada erro, botão para passar quando não souber, sequência de dias, resultado para copiar e modo treino.
 - **Progresso salvo no navegador**, sem cadastro.
