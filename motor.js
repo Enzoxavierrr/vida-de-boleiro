@@ -94,7 +94,8 @@ const Motor = (() => {
   // Seleção: base, Olimpíadas e principal. x.sels guarda [torneio, fase, gols] de cada convocação para torneio.
   function selecao(S, x, j, ovr, P) {
     const p = pais(S.pais), T = D.TORNEIOS_SELECAO, ano = S.ano, s = S.sel, conf = p.conf, dentro = folga => ovr + nor(1.5) > p.forca - folga;
-    const chance = clamp(.47 + (p.forca - 80) * .018 + (ovr - 80) * .006, .3, .74);
+    // Chance de passar de cada fase: pesa a força do país e, mais ainda, a sua
+    const chance = clamp(.54 + (p.forca - 80) * .016 + (ovr - 80) * .01, .34, .84);
     const disputa = (nome, fases, meta, ajuste = 0) => {
       if (!foto(nome)) return;
       let k = 0; while (k < fases.length && Math.random() < (k === 0 && fases.length > 2 ? .84 : chance + ajuste)) k++;
@@ -110,7 +111,7 @@ const Motor = (() => {
       x.conv = 'sub-20'; if (ano % 2) { if (T.sub20[conf]) disputa(T.sub20[conf], ['Fase de grupos', 'Semifinal', 'Vice'], 4); if (Math.random() < .7) disputa('Mundial Sub-20', ['Fase de grupos', 'Oitavas de final', ...MATA], 4); }
     }
     if (S.idade <= 23 && ano % 4 === 0 && j >= 10 && dentro(17) && Math.random() < .6) { x.conv = 'olímpica'; disputa('Olimpíadas', ['Fase de grupos', ...MATA], 4); }
-    if (j < 14 || !dentro(6)) return;
+    if (j < 12 || !dentro(8)) return;
     x.conv = 'principal'; const q = int(4, 8); s.j += q; s.g += gols(q * P.g * r(.5, 1.2)); s.a += gols(q * P.a);
     if (ano % 4 === 2) disputa('Copa do Mundo', ['Fase de grupos', 'Fase de 32', 'Oitavas de final', ...MATA], 4);
     if (T.anoContinental[conf](ano)) disputa(T.continental[conf], ['Fase de grupos', ...MATA], 3);
