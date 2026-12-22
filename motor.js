@@ -15,7 +15,7 @@ const Motor = (() => {
   const anos = S => D.JOGO.ritmos[S.ritmo].anos;
 
   function nova(f) {
-    const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(70 + 26 * Math.random() ** 1.5), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
+    const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(70 + 26 * Math.random() ** 1.5), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], idolo: Math.random() < D.JOGO.idolo ? 1 : 0, tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
     let l = D.CLUBES.filter(c => c.pais === S.pais && c.forca <= 78 && c.div <= 2 && !c.filial);
     if (l.length < 3) l = D.CLUBES.filter(c => c.pais === S.pais);
     const ops = []; while (ops.length < 3 && l.length) { const c = pick(l); l = l.filter(x => x !== c); ops.push({ id: c.id, tipo: 'assinar' }); }
@@ -202,12 +202,14 @@ const Motor = (() => {
       const l = [...ofertas(S, 1), ...(sorte(.6) ? [{ id: S.clube, tipo: 'renovar' }] : []), ...(sorte(.35) ? emprestimos(1) : [])];
       return void (S.pend = { tipo: 'ofertas', modo: 'retorno', ops: [...junta(mistura(l), sorte(.7) ? 2 : 1), { id: casa, tipo: 'voltar' }] });
     }
-    if (S.idade >= 33 && (S.ovr < C(casa).forca - 7 || S.ovr < 60)) return void (S.pend = { tipo: 'ofertas', modo: 'fim', ops: [...ofertas(S, 2), { tipo: 'parar' }] });
+    // Ídolo: enquanto não sair do clube da base, ele nunca vende nem dispensa você
+    const idolo = S.idolo && S.hist.every(h => h.clube === casa);
+    if (!idolo && S.idade >= 33 && (S.ovr < C(casa).forca - 7 || S.ovr < 60)) return void (S.pend = { tipo: 'ofertas', modo: 'fim', ops: [...ofertas(S, 2), { tipo: 'parar' }] });
 
     const ev = D.EVENTOS.filter(e => !S.usados.some(u => u === e.id || (u[0] === e.id && S.idade - u[1] < 7)) && (!e.quando || e.quando(S)));
     // Quanto mais temporadas no clube, maior a chance de ele vender você. Os gigantes seguram dois anos a mais.
     let tempo = 0; for (let k = S.hist.length - 1; k >= 0 && (S.hist[k].clube === casa || S.hist[k].emp); k--) tempo += S.hist[k].temps.length;
-    const VENDA = [0, 0, .2, .45, .65, .85], vende = sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
+    const VENDA = [0, 0, .2, .45, .65, .85], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
     // Clube de uma das cinco grandes ligas no seu nível. A Inglaterra aparece mais.
     const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 4 && c.forca <= S.ovr + 7), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 33 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
     // A primeira janela depois de chegar a 78 sempre traz um gigante; depois, é frequente
@@ -232,7 +234,7 @@ const Motor = (() => {
   }
   function encerra(S) {
     const t = totais(S), k = t.tit, ps = new Set(t.clubes.map(i => C(i).pais)).size;
-    const ok = { fim: 1, liga: Object.values(D.TORNEIOS).some(x => k[x.ligas[0]]), liberta: k.Libertadores, champions: k['Champions League'], mundo: k['Copa do Mundo'], bola: t.prem['Bola de Ouro'], chuteira: t.prem['Chuteira de Ouro'], planeta: k['Mundial de Clubes'], artcopa: t.prem['Artilheiro da Copa do Mundo'], ouro: k['Olimpíadas'], amarelinha: S.sel.tit.length >= 3, selecao: S.sel.j, ovr90: S.pico >= 90, g300: t.g >= 300, j700: t.j >= 700, t10: t.n >= 10, fiel: S.hist.some((h, i) => { let n = 0; while (S.hist[i]?.clube === h.clube) n += S.hist[i++].temps.length; return n >= 6; }), mala: t.clubes.length >= 8, mundo4: ps >= 5, acesso: S.hist.some(h => h.sobe), queda: S.hist.some(h => h.cai) };
+    const ok = { fim: 1, liga: Object.values(D.TORNEIOS).some(x => k[x.ligas[0]]), liberta: k.Libertadores, champions: k['Champions League'], mundo: k['Copa do Mundo'], bola: t.prem['Bola de Ouro'], chuteira: t.prem['Chuteira de Ouro'], planeta: k['Mundial de Clubes'], artcopa: t.prem['Artilheiro da Copa do Mundo'], ouro: k['Olimpíadas'], amarelinha: S.sel.tit.length >= 3, selecao: S.sel.j, ovr90: S.pico >= 90, g300: t.g >= 300, j700: t.j >= 700, t10: t.n >= 10, idolo: t.clubes.length === 1, fiel: S.hist.some((h, i) => { let n = 0; while (S.hist[i]?.clube === h.clube) n += S.hist[i++].temps.length; return n >= 6; }), mala: t.clubes.length >= 8, mundo4: ps >= 5, acesso: S.hist.some(h => h.sobe), queda: S.hist.some(h => h.cai) };
     S.pend = { tipo: 'fim', got: Object.keys(ok).filter(x => ok[x]) };
   }
   return { foto, nova, escolheOferta, escolheEvento, valor, liga, anos, totais, C, pais, IDADE_FIM };
