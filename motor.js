@@ -163,8 +163,8 @@ const Motor = (() => {
   // Quanto o OVR multiplica os gols: 72 é o normal, 90 faz mais que o dobro
   const faseDe = ovr => clamp(Math.exp((ovr - 72) * .036 + Math.max(0, ovr - 82) * .022), .5, 2.9);
   function temporada(S, h) {
-    const c = C(S.clube), P = D.POSICOES[S.pos], T = D.TORNEIOS[c.pais], conf = pais(c.pais).conf, ovr = S.ovr + S.tmp, dif = ovr - c.forca;
-    let t = S.titular ? .92 : vaga(S, S.clube) * (1 - S.min);
+    const c = C(S.clube), P = D.POSICOES[S.pos], T = D.TORNEIOS[c.pais], conf = pais(c.pais).conf, ovr = S.ovr + S.tmp + (S.extra?.ovr || 0), dif = ovr - c.forca; // S.extra só existe na carreira completa (fora.js)
+    let t = Math.min(.95, (S.titular ? .92 : vaga(S, S.clube) * (1 - S.min)) * (S.extra?.vaga ?? 1));
     if (Math.random() < .1 + Math.max(0, S.idade - 30) * .02) t *= r(.6, .88);
     const j = Math.max(1, Math.round(48 * t * r(.85, 1))), nivel = clamp(1 + Math.max(dif, -7) * .028 + nor(.15), .35, 1.9), fase = faseDe(ovr), conta = m => Math.max(0, Math.round(j * m * nivel * fase + nor(Math.sqrt(j * m + .01) * .6)));
     const g = conta(P.g), a = conta(P.a), sg = S.pos === 'GOL' ? Math.round(j * clamp(.3 * nivel, .08, .55)) : 0;
@@ -261,7 +261,7 @@ const Motor = (() => {
     const ev = D.EVENTOS.filter(e => !S.usados.some(u => u === e.id || (u[0] === e.id && S.idade - u[1] < 7)) && (!e.quando || e.quando(S)));
     // Quanto mais temporadas no clube, maior a chance de ele vender você. Os gigantes seguram dois anos a mais.
     let tempo = 0; for (let k = S.hist.length - 1; k >= 0 && (S.hist[k].clube === casa || S.hist[k].emp); k--) tempo += S.hist[k].temps.length;
-    const VENDA = [0, 0, .1, .2, .35, .55], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
+    const VENDA = [0, 0, .1, .2, .35, .55], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)] + (S.extra?.vende || 0));
     // Clube de uma das cinco grandes ligas no seu nível. A Inglaterra aparece mais.
     const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 2 && c.forca <= S.ovr + 9), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 36 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
     // A primeira janela depois de chegar a 76 sempre traz um gigante; depois, é frequente

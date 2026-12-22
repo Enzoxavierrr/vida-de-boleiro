@@ -1,63 +1,59 @@
-// Tela da vida fora de campo (em teste). Lê a carreira salva e guarda o próprio progresso em outra chave.
+// Carreira completa (em teste): coletivas, mensagens e medidores dentro da tela da carreira.
+// app.js chama estas funções quando encontra window.FORA.
 {
-const $ = s => document.querySelector(s), app = $('#vida'), CH = 'vida-de-boleiro-fora';
+const chave = 'vida-de-boleiro-completa', $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const pega = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ V, exemplo: E.exemplo ? E : null })); } catch {} };
 const euro = v => v >= 1e6 ? '€' + (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : v >= 1e3 ? '€' + Math.round(v / 1e3) + 'K' : '€' + Math.round(v);
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, NOMES = { t: 'Torcida', g: 'Vestiário', f: 'Família' };
-const S = pega('simulador-carreira'), minha = S?.v === 2 && S.hist?.length ? { anos: Fora.anos(S), pais: S.pais, fim: Fora.acabou(S), k: Fora.chave(S), nome: S.nome || 'Jogador', idade: S.idade } : null;
-let E = null, V = null, ocupado = false;
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let jogo = null, ocupado = false;
 
-// Continua de onde parou, se ainda for a mesma carreira
-const salvo = pega(CH);
-if (salvo?.V) { const e = salvo.exemplo || (minha && salvo.V.k === minha.k ? minha : null); if (e && salvo.V.log.length <= e.anos.length) { E = e; V = salvo.V; } }
-
-function entrada() {
-  app.className = 'entrada';
-  app.innerHTML = `<div><span class="selo">Em teste</span><h1>Vida fora de campo</h1><p>A cada temporada chega uma mensagem no seu celular. Você escolhe a resposta, e ela mexe com a torcida, o vestiário, a família e o seu bolso.</p>
-  <div class="com">${minha ? `<button class="bt a" data-a="minha">Usar minha carreira: ${esc(minha.nome)}, ${minha.idade} anos</button>` : ''}<button class="bt ${minha ? 'b' : 'a'}" data-a="exemplo">Usar uma carreira de exemplo</button></div>
-  <small>${minha ? 'Nada aqui muda a sua carreira.' : 'Você ainda não tem temporadas jogadas. O exemplo traz uma carreira completa.'}</small></div>`;
-}
+// Na primeira visita, começa com uma cópia da carreira normal. A original não é alterada.
+try { const m = localStorage.getItem('simulador-carreira'); if (!localStorage.getItem(chave) && m) localStorage.setItem(chave, m); } catch {}
 
 const deltas = m => { const l = [...['t', 'g', 'f'].filter(k => m[k]).map(k => [m[k], `${NOMES[k]} ${m[k] > 0 ? '+' : '−'}${Math.abs(m[k])}`]), ...(m.d ? [[m.d, (m.d > 0 ? '+' : '−') + euro(Math.abs(m.d))]] : [])]; return l.length ? `<div class="muda">${l.map(([n, t]) => `<span class="${n > 0 ? 'mais' : 'menos'}">${t}</span>`).join('')}</div>` : ''; };
-const balao = (de, txt) => { const [nome, cor] = Fora.GENTE[de]; return `<div class="linha"><i style="--c:${cor}" aria-hidden="true">${nome[0]}</i><div class="balao"><b style="color:${cor}">${nome}</b>${esc(txt)}</div></div>`; };
-function ano(i, x, mudou) {
-  const a = E.anos[i], c = Motor.C(a.clube), s = x.id && Fora.situacao(x.id), o = s?.ops[x.op];
-  const fatos = [`${a.idade} anos`, `${a.j} jogos`, a.g ? `${a.g} ${a.g === 1 ? 'gol' : 'gols'}` : '', `${a.pos}º lugar`, a.tit ? `${a.tit} ${a.tit === 1 ? 'título' : 'títulos'}` : ''].filter(Boolean).join(', ');
-  return `<section class="ano"><header><img src="escudos/${c.id}.png" alt=""><div><b>${a.ano}, ${esc(c.nome)}</b><small>${mudou ? 'Clube novo. ' : ''}${fatos}</small></div></header>
-  ${s ? balao(s.de, s.msg) : '<p class="calma">Ano tranquilo. Ninguém mandou mensagem.</p>'}${o ? `<div class="linha eu"><div class="balao">${esc(o.r)}</div></div><div class="volta-msg">${balao(s.de, o.ef[x.ef][1])}${deltas(x.muda)}</div>` : ''}</section>`;
-}
-function medidor(k) { const n = V.v[k]; return `<div class="med${n < 32 ? ' baixo' : ''}"><span>${NOMES[k]}</span><b>${n}</b><i><u style="width:${n}%"></u></i></div>`; }
+const autor = s => s.de ? Fora.GENTE[s.de] : ['Coletiva de imprensa', '#d9dfe6'];
 
-function desenha(novo) {
-  app.className = 'mesa-vida';
-  const n = V.log.length, at = V.atual, s = at?.id && Fora.situacao(at.id), falta = n < E.anos.length, h = Fora.historia(V), acabou = !at && !falta && E.fim, p = acabou && Fora.perfil(V);
-  const opcoes = s ? s.ops.map((o, i) => { const c = Fora.custo(V, o), ok = Fora.pode(V, o); return `<button class="resp" data-op="${i}"${ok ? '' : ' disabled'}><span>${esc(o.r)}</span>${c ? `<small>${ok ? euro(c) : `Faltam ${euro(c - V.saldo)}`}</small>` : ''}</button>`; }).join('')
-    : at || falta ? `<button class="bt a" data-a="segue">Próxima temporada</button>`
-    : acabou ? '<button class="bt a" data-a="outra">Testar de novo</button>'
-    : '<p>Você respondeu tudo. Jogue mais uma temporada na carreira e volte aqui.</p><a class="bt a" href="index.html">Ir para a carreira</a>';
-  app.innerHTML = `<div class="meds">${['t', 'g', 'f'].map(medidor).join('')}<div class="med din"><span>Guardado</span><b>${euro(V.saldo)}</b></div></div>
-  <div class="celular"><div class="conversa" id="conversa" tabindex="0" aria-label="Mensagens" aria-live="polite">${V.log.map((x, i) => ano(i, x, x.mudou)).join('')}${at ? ano(n, { id: at.id }, at.mudou) : ''}${p ? `<div class="perfil"><small>Quem você foi fora de campo</small><h2>${p[0]}</h2><p>${p[1]}</p></div>` : ''}</div><div class="teclado">${opcoes}</div></div>
-  <div class="lado"><span class="selo">Em teste</span><h1>Vida fora de campo</h1><p>${E.exemplo ? 'Carreira de exemplo.' : `Carreira de ${esc(E.nome)}.`} Temporada ${Math.min(n + (at ? 1 : 0), E.anos.length)} de ${E.anos.length}.</p>
-  <h2>Sua história</h2>${h.length ? `<ul>${h.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>O que você conquistar fora de campo aparece aqui.</p>'}<button class="bt b" data-a="outra">Recomeçar o teste</button></div>`;
-  const c = $('#conversa'), u = c.querySelector('.ano:last-of-type'); u?.classList.toggle('novo', novo === 'ano'); u?.classList.toggle('resposta', novo === 'resposta');
-  c.scrollTop = c.scrollHeight;
+// Torcida, vestiário, família e dinheiro, logo abaixo da ficha
+function painel(S) {
+  const V = Fora.vida(S);
+  return `<section class="medidores">${['t', 'g', 'f'].map(k => { const a = Fora.aviso(V, k); return `<div class="med ${Fora.estado(V, k)}"><span>${NOMES[k]}</span><b>${V.v[k]}</b><i><u style="width:${V.v[k]}%"></u></i>${a ? `<small>${a}</small>` : ''}</div>`; }).join('')}<div class="med din"><span>Guardado</span><b>${euro(V.saldo)}</b></div>
+  ${V.grito ? `<p class="grito"><small>Na arquibancada</small>“${esc(V.grito)}”</p>` : ''}${V.log.length ? '<button class="conversas" data-f="conversas">Ver conversas</button>' : ''}</section>`;
 }
-const segue = () => { Fora.abre(V, E.anos, E); if (V.atual && !V.atual.id) Fora.responde(V); guarda(); desenha('ano'); };
-function comeca(e) { E = e; V = Fora.nova(e.k || 'exemplo'); segue(); scrollTo(0, 0); }
+// O que aconteceu com a sua última resposta
+const eco = e => { const s = Fora.situacao(e.id); return `<div class="eco" role="status"><small>${s.de ? `${autor(s)[0]} respondeu` : 'Repercussão'}</small><p>${esc(e.volta)}</p>${deltas(e.muda)}${e.p ? '<em>Você prometeu ficar. Se sair agora, vão cobrar.</em>' : ''}</div>`; };
+function pergunta(V) {
+  const a = V.atual, s = Fora.situacao(a.id), [nome, cor] = autor(s), n = V.total - V.fila.length;
+  return `<section class="dec fala ${s.de ? 'msg' : 'col'}"><header><i style="--c:${cor}">${s.de ? nome[0] : MIC}</i><b>${nome}</b>${V.total > 1 ? `<small>${n} de ${V.total}</small>` : ''}</header><h2>${esc(a.txt)}</h2>
+  <div class="resps">${s.ops.map((o, i) => { const c = Fora.custo(V, o), ok = Fora.pode(V, o); return `<button class="resp" data-op="${i}"${ok ? '' : ' disabled'}><span>${esc(a.rs[i])}</span>${c ? `<small>${ok ? euro(c) : `Faltam ${euro(c - V.saldo)}`}</small>` : ''}</button>`; }).join('')}</div></section>`;
+}
+// Primeiro as perguntas; quando acabam, entram as propostas ou o fim da carreira
+function miolo(S, decisao) {
+  const V = Fora.vida(S), e = V.eco ? eco(V.eco) : ''; if (V.atual) return e + pergunta(V);
+  const pressao = S.pend.modo === 'venda' && V.crise ? '<p class="pressao">A pressão da torcida pesou na decisão do clube.</p>' : '';
+  if (S.pend.tipo !== 'fim') return e + pressao + decisao();
+  const p = Fora.perfil(V), h = Fora.historia(V);
+  return `${e}<section class="perfil"><small>Quem você foi fora de campo</small><h2>${p[0]}</h2><p>${p[1]}</p>${h.length ? `<ul>${h.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</section>${decisao()}`;
+}
+const zona = (S, decisao) => `<div class="zona" id="zona">${miolo(S, decisao)}</div>`;
 
-addEventListener('click', async ev => {
-  const b = ev.target.closest('button'); if (!b || b.disabled || ocupado) return; const { a, op } = b.dataset;
-  if (op != null) {
-    if (!Fora.responde(V, +op)) return; guarda();
-    // Mostra a sua resposta, espera um instante e só então chega o retorno
-    if (!calmo) { ocupado = true; const c = $('#conversa'), de = c.querySelector('.ano:last-of-type'); de.insertAdjacentHTML('beforeend', `<div class="linha eu entra"><div class="balao">${b.querySelector('span').innerHTML}</div></div><div class="digita" aria-hidden="true"><i></i><i></i><i></i></div>`); document.querySelectorAll('.resp').forEach(x => x.disabled = true); c.scrollTop = c.scrollHeight; await new Promise(r => setTimeout(r, 850)); ocupado = false; }
-    desenha('resposta'); $('.teclado button, .teclado a')?.focus({ preventScroll: true });
-  } else if (a === 'segue') segue();
-  else if (a === 'minha') comeca(minha);
-  else if (a === 'exemplo') comeca({ ...Fora.exemplo(), exemplo: true });
-  else if (a === 'outra') { E = V = null; try { localStorage.removeItem(CH); } catch {} entrada(); scrollTo(0, 0); }
+function conversas(S) {
+  const V = Fora.vida(S), h = Fora.historia(V);
+  jogo.abre('Conversas e coletivas', `${h.length ? `<ul class="marcas">${h.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<div class="historico">${[...V.log].reverse().map(e => { const [n, c] = autor(Fora.situacao(e.id)); return `<article><small>${e.idade} anos, ${Motor.C(e.clube).nome}</small><p><b style="color:${c}">${n}</b> ${esc(e.txt)}</p><p class="minha">${esc(e.r)}</p><p>${esc(e.volta)}</p>${deltas(e.muda)}</article>`; }).join('')}</div>`);
+}
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled || ocupado || !jogo) return; const S = jogo.S(), { op, f } = b.dataset;
+  if (f === 'conversas') return conversas(S);
+  if (op == null || !Fora.responde(S, +op)) return;
+  jogo.guarda(); b.classList.add('foi'); document.querySelectorAll('.resp').forEach(x => x.disabled = true);
+  if (!calmo) { ocupado = true; await new Promise(r => setTimeout(r, 420)); ocupado = false; }
+  const z = $('#zona'), m = $('.medidores'); if (!z || !m) return; // trocou de tela enquanto esperava
+  z.innerHTML = miolo(S, jogo.decisao); z.classList.remove('chega'); void z.offsetWidth; z.classList.add('chega');
+  const antes = [...m.querySelectorAll('u')].map(x => x.style.width); m.outerHTML = painel(S);
+  if (!calmo) { const l = [...document.querySelectorAll('.medidores u')], fim = l.map(x => x.style.width); l.forEach((x, i) => x.style.width = antes[i]); requestAnimationFrame(() => requestAnimationFrame(() => l.forEach((x, i) => x.style.width = fim[i]))); }
+  z.scrollIntoView({ block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
 });
-V ? desenha() : entrada();
+
+window.FORA = { chave, painel, zona, antes: Fora.antes, depois: Fora.depois, liga: x => jogo = x };
 }
