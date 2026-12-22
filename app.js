@@ -12,7 +12,9 @@ const MEDALHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const img = f => window.IMAGENS?.[f] || f;
 const escudo = (c, cls = '') => `<img class="escudo ${cls}" src="${img(`escudos/${c.id}.png`)}" alt="" width="96" height="96">`;
 const bandeira = p => `<img class="band" src="${img(`bandeiras/${p.band}.svg`)}" alt="">`;
-const camisa = p => `<svg class="camisa" viewBox="0 0 280 290" role="img" aria-label="Camisa"><path d="M100 14Q140 30 180 14L226 34Q250 60 276 134L226 152 212 118 216 282Q140 296 64 282L68 118 54 152 4 134Q30 60 54 34Z" fill="${p.c1}"/><path d="M68 118L62 70 80 128ZM212 118L218 70 200 128ZM66 210Q110 250 84 284L64 282ZM214 210Q170 250 196 284L216 282ZM90 26Q140 46 190 26 140 38 90 26Z" opacity=".13"/><path d="M100 14Q98 4 104 2 140 12 176 2 182 4 180 14 140 32 100 14ZM4 134L54 152 58 141 8 123ZM276 134L226 152 222 141 272 123Z" fill="${p.c2}"/><path id="arco" d="M78 84Q140 58 202 84" fill="none"/><text font-family="Hanken Grotesk, Arial" font-weight="800" font-size="25" fill="${p.c2}" letter-spacing="1"><textPath href="#arco" startOffset="50%" text-anchor="middle" id="cnome">${esc((F.nome || 'SOBRENOME').toUpperCase())}</textPath></text><text id="cnum" x="140" y="172" text-anchor="middle" font-family="Hanken Grotesk, Arial" font-weight="900" font-size="98" fill="${p.c2}">${F.num}</text></svg>`;
+// O nome na camisa diminui conforme fica mais comprido, para caber no arco
+const letra = () => Math.min(25, (138 / [...(F.nome || 'SOBRENOME').toUpperCase()].reduce((s, l) => s + ('MW'.includes(l) ? 1.4 : 1), 0) - 1) / .74).toFixed(1);
+const camisa = p => `<svg class="camisa" viewBox="0 0 280 290" role="img" aria-label="Camisa"><path d="M100 14Q140 30 180 14L226 34Q250 60 276 134L226 152 212 118 216 282Q140 296 64 282L68 118 54 152 4 134Q30 60 54 34Z" fill="${p.c1}"/><path d="M68 118L62 70 80 128ZM212 118L218 70 200 128ZM66 210Q110 250 84 284L64 282ZM214 210Q170 250 196 284L216 282ZM90 26Q140 46 190 26 140 38 90 26Z" opacity=".13"/><path d="M100 14Q98 4 104 2 140 12 176 2 182 4 180 14 140 32 100 14ZM4 134L54 152 58 141 8 123ZM276 134L226 152 222 141 272 123Z" fill="${p.c2}"/><path id="arco" d="M69 88Q140 58 211 88" fill="none"/><text font-family="Bricolage Grotesque, Arial" font-weight="800" id="ctam" font-size="${letra()}" fill="${p.c2}" letter-spacing="1"><textPath href="#arco" startOffset="50%" text-anchor="middle" id="cnome">${esc((F.nome || 'SOBRENOME').toUpperCase())}</textPath></text><text id="cnum" x="140" y="172" text-anchor="middle" font-family="Bricolage Grotesque, Arial" font-weight="900" font-size="98" fill="${p.c2}">${F.num}</text></svg>`;
 // Aparência de cada título: [desenho, cor]. O que não estiver aqui usa a taça comum.
 const TIT = { 'Libertadores': ['Cont', '#e8e8ef'], 'Copa Sul-Americana': ['Cont', '#8fb7ff'], 'Champions League': ['Champions', '#dfe8f5'], 'Europa League': ['Cont', '#ffb066'], 'Conference League': ['Cont', '#7fe0a8'], 'Champions League da Ásia': ['Champions', '#ffe08a'], 'Copa do Mundo': ['Mundo', '#ffd34d'], 'Bola de Ouro': ['Bola', '#ffcf33'], 'Artilheiro da temporada': ['Chuteira', '#ffb14a'], 'Luva de Ouro': ['Luva', '#ffe08a'] };
 for (const x of Object.values(TORNEIOS)) x.ligas.forEach((n, i) => TIT[n] = ['Liga', ['#f2c230', '#cbd5e1', '#d3925a'][i]]);
@@ -26,7 +28,7 @@ const euro = v => v >= 1e6 ? '€' + (v / 1e6).toFixed(v < 1e7 ? 1 : 0) + 'M' : 
 const gol = () => S.pos === 'GOL';
 
 // Início e criação
-function arte() { return `<svg class="arte" viewBox="0 0 360 260" role="img" aria-label="Prancheta com posições de jogadores"><defs><linearGradient id="ga" x2="1" y2="1"><stop stop-color="#0d5c43"/><stop offset="1" stop-color="#04231a"/></linearGradient></defs><rect width="360" height="260" fill="url(#ga)"/><g transform="rotate(-7 180 130)"><g fill="#fff" opacity=".05"><path d="M-40 0H400V44H-40ZM-40 88H400V132H-40ZM-40 176H400V220H-40Z"/></g><g fill="none" stroke="#fff" stroke-width="2.500" opacity=".85"><path d="M30-40V300M330-40V300M30 176H330M110-40V52H250V-40"/><circle cx="180" cy="176" r="44"/><path d="M148 52Q180 82 212 52"/></g>${[['CA', 180, 24], ['PE', 78, 62], ['PD', 284, 62], ['MEI', 180, 104], ['ME', 78, 146], ['MD', 284, 146], ['VOL', 180, 204]].map(([t, x, y]) => `<rect x="${x - 32}" y="${y - 17}" width="64" height="34" rx="17" fill="${t === 'CA' ? '#fff' : '#06291f'}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Hanken Grotesk, Arial" font-weight="800" font-size="17" fill="${t === 'CA' ? '#09090b' : '#fff'}">${t}</text>`).join('')}</g><g transform="translate(270 168) rotate(9)"><rect width="78" height="78" rx="14" fill="#d99a14"/><text x="39" y="25" text-anchor="middle" font-family="Hanken Grotesk, Arial" font-weight="700" font-size="13" fill="#221700">OVR</text><text x="39" y="63" text-anchor="middle" font-family="Hanken Grotesk, Arial" font-weight="900" font-size="38" fill="#221700">87</text></g></svg>`; }
+function arte() { return `<svg class="arte" viewBox="0 0 360 260" role="img" aria-label="Prancheta com posições de jogadores"><defs><linearGradient id="ga" x2="1" y2="1"><stop stop-color="#1f7450"/><stop offset="1" stop-color="#12492f"/></linearGradient></defs><rect width="360" height="260" fill="url(#ga)"/><g transform="rotate(-7 180 130)"><g fill="#fff" opacity=".05"><path d="M-40 0H400V44H-40ZM-40 88H400V132H-40ZM-40 176H400V220H-40Z"/></g><g fill="none" stroke="#fff" stroke-width="2.500" opacity=".85"><path d="M30-40V300M330-40V300M30 176H330M110-40V52H250V-40"/><circle cx="180" cy="176" r="44"/><path d="M148 52Q180 82 212 52"/></g>${[['CA', 180, 24], ['PE', 78, 62], ['PD', 284, 62], ['MEI', 180, 104], ['ME', 78, 146], ['MD', 284, 146], ['VOL', 180, 204]].map(([t, x, y]) => `<rect x="${x - 32}" y="${y - 17}" width="64" height="34" rx="6" fill="${t === 'CA' ? '#ffce3a' : '#0c2c20'}"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-family="Bricolage Grotesque, Arial" font-weight="800" font-size="17" fill="${t === 'CA' ? '#09090b' : '#fff'}">${t}</text>`).join('')}</g><g transform="translate(270 168) rotate(9)"><rect width="78" height="78" rx="8" fill="#ffce3a"/><text x="39" y="25" text-anchor="middle" font-family="Bricolage Grotesque, Arial" font-weight="700" font-size="13" fill="#221700">OVR</text><text x="39" y="63" text-anchor="middle" font-family="Bricolage Grotesque, Arial" font-weight="900" font-size="38" fill="#221700">87</text></g></svg>`; }
 function inicio() {
   const R = JOGO.ritmos, em = S && S.pend.tipo !== 'fim';
   app.innerHTML = `<section class="casa"><h1>${JOGO.titulo}</h1>${arte()}<p>${JOGO.texto}</p><div class="ritmos" role="radiogroup" aria-label="Ritmo">${Object.entries(R).map(([k, r]) => `<button role="radio" aria-checked="${F.ritmo === k}" data-ritmo="${k}">${r.nome}</button>`).join('')}</div><small>${R[F.ritmo].txt}</small>${em ? `<button class="bt a" data-a="continuar">Continuar com ${esc(S.nome)}, ${S.idade} anos</button>` : ''}<div class="com"><button class="bt ${em ? 'b' : 'a'}" data-a="pais">Começar carreira</button><button class="bt b" data-a="conquistas" aria-label="Ver conquistas">${MEDALHA}</button></div></section>`;
@@ -85,7 +87,7 @@ async function comemora(l) {
     await espera(2600, pulo);
     const g = el.querySelector('.grande');
     if (alvo) {
-      const v = $('.vitrine').getBoundingClientRect(); if (v.top < 0 || v.bottom > innerHeight) $('.cartao').scrollIntoView({ block: 'start' });
+      const v = $('.vitrine').getBoundingClientRect(); if (v.top < 110 || v.bottom > innerHeight) $('.cartao').scrollIntoView({ block: 'start' });
       alvo.classList.remove('falta'); $('.vitrine p')?.remove();
       const a = g.getBoundingClientRect(), b = alvo.querySelector('.tr').getBoundingClientRect();
       if (!calmo) { el.classList.add('voa'); g.style.transition = 'transform .7s cubic-bezier(.5,0,.3,1)'; g.style.transform = `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.height / a.height})`; alvo.style.opacity = 0; await espera(720, pulo); alvo.style.opacity = ''; }
@@ -146,6 +148,13 @@ function cartao() {
   const o = Math.round(S.ovr), mud = S.hist.length ? o - S.hist.at(-1).ovr : 0, c = S.clube != null ? M.C(S.clube) : null, p = M.pais(S.pais);
   return `<section class="cartao"><div class="ovr ${nivel(o)}"><small>OVR</small>${o}${mud ? `<i class="mud${mud < 0 ? ' cai' : ''}" aria-label="${mud > 0 ? 'Subiu' : 'Caiu'} ${Math.abs(mud)}">${mud > 0 ? '▲' : '▼'} ${Math.abs(mud)}</i>` : ''}</div><div class="quem" style="${c ? cor(c) : '--c:#333'}">${c ? escudo(c, 'fundo') : ''}<div><span class="tag">${bandeira(p)}${p.id}</span><span class="tag p">#${S.num} ${S.pos}</span><h1>${c ? escudo(c) + c.nome : 'Sem clube'}</h1></div><div class="nums"><div><small>Idade</small> ${S.idade}</div><div><small>Valor</small> ${euro(M.valor(S))}</div></div></div></section>`;
 }
+// Resumo do jogador que gruda embaixo do header quando o cartão sai da tela
+function mini() {
+  const o = Math.round(S.ovr), c = S.clube != null ? M.C(S.clube) : null;
+  return `<div class="mini" aria-hidden="true"><div><b class="ovr ${nivel(o)}">${o}</b>${c ? escudo(c) : ''}<strong>${c ? c.nome : 'Sem clube'}</strong><span><small>Idade</small> ${S.idade}</span><span><small>Valor</small> ${euro(M.valor(S))}</span></div></div>`;
+}
+const encolhe = () => { const m = $('.mini'), c = $('.mesa .cartao'); if (m && c) m.classList.toggle('vis', c.getBoundingClientRect().bottom < $('.topo').offsetHeight + 8); };
+addEventListener('scroll', encolhe, { passive: true }); addEventListener('resize', encolhe);
 function cClube(o, i) {
   if (o.tipo === 'parar') return `<button class="carta" data-i="${i}"><b>Aposentar-se</b>${MEDALHA}<small>Encerrar a carreira profissional</small></button>`;
   const c = M.C(o.id), p = M.pais(c.pais);
@@ -162,7 +171,8 @@ const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map((
 function jogo(nova, menos) {
   if (S.pend.tipo === 'fim') { feitas = [...new Set([...feitas, ...S.pend.got])]; guarda(CH + '-conquistas', feitas); }
   if (nova || !S.hist[vendo.h]) vendo = { h: S.hist.length - 1, t: 9 };
-  app.innerHTML = `<div class="mesa"><div>${cartao()}${vitrine(menos)}${tabela(nova)}${festa()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  app.innerHTML = `${mini()}<div class="mesa"><div>${cartao()}${vitrine(menos)}${tabela(nova)}${festa()}${decisao()}</div><aside>${painel()}</aside></div>` + `<div class="meio"><button class="bt b" data-a="conquistas">${MEDALHA}Ver conquistas</button></div><p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  encolhe();
 }
 
 // Janelas
@@ -239,7 +249,7 @@ for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => 
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'busca') { busca = e.target.value; app.querySelector('.paises').innerHTML = listaPaises(); }
-  if (e.target.id === 'nome') { F.nome = e.target.value; $('#cnome').textContent = (F.nome || 'SOBRENOME').toUpperCase(); }
+  if (e.target.id === 'nome') { F.nome = e.target.value; $('#cnome').textContent = (F.nome || 'SOBRENOME').toUpperCase(); $('#ctam').setAttribute('font-size', letra()); }
   if (e.target.id === 'num') { F.num = e.target.value = e.target.value.replace(/\D/g, ''); $('#cnum').textContent = F.num; }
 });
 $('#inicio').innerHTML = `<img src="${img('logo.svg')}" alt="" width="30" height="30"><span>${esc(JOGO.nome)}</span>`;
