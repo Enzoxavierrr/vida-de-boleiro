@@ -7,10 +7,10 @@ const Motor = (() => {
   const div = (S, id) => S.div[id] || C(id).div;
   const liga = (S, id) => D.TORNEIOS[C(id).pais].ligas[div(S, id) - 1];
   const IDADE_PARAR = 36, IDADE_FIM = 45;   // a partir de quando você pode parar, e o limite do jogo
-  // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 78 de OVR.
-  const OVR_GIGANTE = 78, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
+  // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 76 de OVR.
+  const OVR_GIGANTE = 76, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
 
-  const vaga = (S, id) => clamp(S.idade <= 18 ? .62 + (S.ovr - C(id).forca) * .024 : .6 + (S.ovr - C(id).forca) * .055, S.ovr >= OVR_GIGANTE - 1 && gigante(C(id)) ? .4 : .1, .95);
+  const vaga = (S, id) => clamp(S.idade <= 18 ? .62 + (S.ovr - C(id).forca) * .024 : .6 + (S.ovr - C(id).forca) * .055, S.ovr >= OVR_GIGANTE - 1 && gigante(C(id)) ? .4 : S.idade <= 19 && S.clube === id ? .25 : .1, .95);
   const valor = S => 1e5 * Math.exp((S.ovr - 50) * .165) * (S.idade < 24 ? 1.2 : S.idade < 30 ? 1 : S.idade < 33 ? .55 : S.idade < 36 ? .3 : .15);
   const anos = S => D.JOGO.ritmos[S.ritmo].anos;
 
@@ -18,7 +18,9 @@ const Motor = (() => {
     const S = { v: 2, ...f, idade: 16, ano: D.JOGO.anoInicial, ovr: 50, pot: Math.round(74 + 20 * Math.random() ** 1.4), clube: null, emp: null, div: {}, hist: [], sel: { j: 0, g: 0, a: 0, tit: [] }, usados: [], idolo: Math.random() < D.JOGO.idolo ? 1 : 0, tmp: 0, min: 0, titular: 0, cont: null, super: null, pico: 50, picoV: 0, pend: null };
     let l = D.CLUBES.filter(c => c.pais === S.pais && c.forca <= 78 && c.div <= 2 && !c.filial);
     if (l.length < 3) l = D.CLUBES.filter(c => c.pais === S.pais);
-    const ops = []; while (ops.length < 3 && l.length) { const c = pick(l); l = l.filter(x => x !== c); ops.push({ id: c.id, tipo: 'assinar' }); }
+    // Um dos três convites da base é sempre de um dos seis maiores do país; os outros são sorteados
+    const g = pick(D.CLUBES.filter(c => c.pais === S.pais && c.div === 1).sort((a, b) => b.forca - a.forca).slice(0, 6)); l = l.filter(c => c !== g);
+    const ops = [{ id: g.id, tipo: 'assinar' }]; while (ops.length < 3 && l.length) { const c = pick(l); l = l.filter(x => x !== c); ops.push({ id: c.id, tipo: 'assinar' }); }
     S.pend = { tipo: 'ofertas', modo: 'base', ops };
     return S;
   }
@@ -212,8 +214,8 @@ const Motor = (() => {
     let tempo = 0; for (let k = S.hist.length - 1; k >= 0 && (S.hist[k].clube === casa || S.hist[k].emp); k--) tempo += S.hist[k].temps.length;
     const VENDA = [0, 0, .2, .45, .65, .85], vende = !idolo && sorte(VENDA[clamp(tempo - (gigante(C(casa)) ? 2 : 0), 0, 5)]);
     // Clube de uma das cinco grandes ligas no seu nível. A Inglaterra aparece mais.
-    const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 4 && c.forca <= S.ovr + 7), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 36 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
-    // A primeira janela depois de chegar a 78 sempre traz um gigante; depois, é frequente
+    const grandeLiga = () => { const l = D.CLUBES.filter(c => c.id !== casa && c.id !== S.clube && !c.filial && div(S, c.id) === 1 && ['ING', 'ESP', 'ITA', 'ALE', 'FRA'].includes(c.pais) && c.forca >= S.ovr - 2 && c.forca <= S.ovr + 9), ing = l.filter(c => c.pais === 'ING'), c = S.idade >= 18 && S.idade <= 36 && l.length ? pick(ing.length && sorte(.5) ? ing : l) : null; return c ? [{ id: c.id, tipo: 'assinar' }] : []; };
+    // A primeira janela depois de chegar a 76 sempre traz um gigante; depois, é frequente
     const elite = S.ovr >= OVR_GIGANTE && S.idade <= 36 ? D.CLUBES.filter(c => gigante(c) && c.id !== casa && c.id !== S.clube) : [], estreia = elite.length && !S.elite && !gigante(C(casa));
     if (!estreia && !vende && S.idade >= 17 && ev.length && sorte(.4)) { const e = pick(ev); S.usados.push([e.id, S.idade]); return void (S.pend = { tipo: 'evento', id: e.id, sair: ofertas(S, 1)[0].id }); }
 
@@ -222,8 +224,8 @@ const Motor = (() => {
       const l = emprestimos(2); if (l.length > 1 && sorte(.4)) l[1] = ofertas(S, 1)[0];
       if (l.length) return void (S.pend = { tipo: 'ofertas', modo: 'emprestimo', ops: [...junta(l, 2), fica] });
     }
-    const l = [...(sorte(vende ? .8 : .4) ? grandeLiga() : []), ...ofertas(S, vende ? 3 : sorte(.3) ? 1 : 2)]; if (!vende && reserva && sorte(.3)) l[l.length - 1] = emprestimos(1)[0] || l[l.length - 1];
-    let g; if (elite.length && (estreia || sorte(gigante(C(casa)) ? .35 : .55))) { g = pick(elite).id; S.elite = 1; l.unshift({ id: g, tipo: 'assinar' }); }
+    const l = [...(sorte(vende ? .85 : .5) ? grandeLiga() : []), ...ofertas(S, vende ? 3 : sorte(.3) ? 1 : 2)]; if (!vende && reserva && sorte(.3)) l[l.length - 1] = emprestimos(1)[0] || l[l.length - 1];
+    let g; if (elite.length && (estreia || sorte(gigante(C(casa)) ? .45 : .7))) { const a = pick(elite), b = pick(elite); g = (a.forca >= b.forca ? a : b).id; S.elite = 1; l.unshift({ id: g, tipo: 'assinar' }); }
     // Veterano: joga enquanto quiser, e pode parar em qualquer janela
     if (S.idade >= IDADE_PARAR && !(estreia && S.idade < 38)) return void (S.pend = { tipo: 'ofertas', modo: 'veterano', gigante: g, ops: [...junta(l, vende ? 2 : 1), ...(vende ? [] : [fica]), { tipo: 'parar' }] });
     if (vende) return void (S.pend = { tipo: 'ofertas', modo: 'venda', gigante: g, ops: junta(l, 3) });
