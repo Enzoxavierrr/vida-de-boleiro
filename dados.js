@@ -53,6 +53,56 @@ const TORNEIOS = {
 const CONTINENTAIS = { SULA: ['Libertadores', 'Copa Sul-Americana'], EURO: ['Champions League', 'Europa League', 'Conference League'], NORTE: ['Copa dos Campeões da Concacaf'], ASIA: ['Champions League da Ásia'] };
 // Jogo único para quem ganhou um torneio continental (os dois mais fortes de cada continente).
 const TIRA_TEIMA = { SULA: 'Recopa Sul-Americana', EURO: 'Supercopa da UEFA' }, INTERCONTINENTAL = 'Copa Intercontinental';
+// Foto de cada taça, na pasta tacas/. Título sem foto aqui usa o desenho do jogo.
+const TACAS = {
+  'Premier League': 'premier-league.png',
+  'Championship': 'championship.png',
+  'Bundesliga': 'bundesliga.png',
+  'Serie A Italiana': 'serie-a-italiana.png',
+  'Ligue 1': 'ligue-1.png',
+  'LaLiga': 'laliga.png',
+  'Eredivisie': 'eredivisie.png',
+  'Campeonato Português': 'campeonato-portugues.png',
+  'MLS': 'mls.png',
+  'Liga MX': 'liga-mx.png',
+  'Brasileirão Série A': 'brasileirao-serie-a.png',
+  'Serie B Italiana': 'serie-b-italiana.png',
+  '2. Bundesliga': '2-bundesliga.png',
+  'LaLiga 2': 'laliga-2.png',
+  'Ligue 2': 'ligue-2.png',
+  'Brasileirão Série B': 'brasileirao-serie-b.png',
+  'Campeonato Argentino': 'campeonato-argentino.png',
+  'Copa do Mundo': 'copa-do-mundo.png',
+  'Campeonato Uruguaio': 'campeonato-uruguaio.png',
+  'Champions League': 'champions-league.png',
+  'Europa League': 'europa-league.png',
+  'FA Cup': 'fa-cup.png',
+  'Copa do Rei': 'copa-do-rei.png',
+  'Copa da França': 'copa-da-franca.png',
+  'Copa da Alemanha': 'copa-da-alemanha.png',
+  'Campeonato Colombiano': 'campeonato-colombiano.png',
+  'Copa América': 'copa-america.png',
+  'Libertadores': 'libertadores.png',
+  'Eurocopa': 'eurocopa.png',
+  'Copa da Itália': 'copa-da-italia.png',
+  'Supercopa da Espanha': 'supercopa-da-espanha.png',
+  'Supercopa da UEFA': 'supercopa-da-uefa.png',
+  'Copa da Liga Inglesa': 'copa-da-liga-inglesa.png',
+  'Community Shield': 'community-shield.png',
+  'Campeonato Chileno': 'campeonato-chileno.png',
+  'Campeonato Saudita': 'campeonato-saudita.png',
+  'Copa Sul-Americana': 'copa-sul-americana.png',
+  'Copa do Brasil': 'copa-do-brasil.png',
+  'Conference League': 'conference-league.png',
+  'Copa AUF Uruguay': 'copa-auf-uruguay.png',
+  'Recopa Sul-Americana': 'recopa-sul-americana.png',
+  'Copa do Nordeste': 'copa-do-nordeste.png',
+  'Campeonato Baiano': 'campeonato-baiano.png',
+  'Campeonato Catarinense': 'campeonato-catarinense.png',
+  'Campeonato Carioca': 'campeonato-carioca.png',
+  'Campeonato Cearense': 'campeonato-cearense.png',
+  'Gauchão': 'gauchao.png'
+};
 const SELECOES = { SULA: 'Copa América', EURO: 'Eurocopa', NORTE: 'Copa Ouro', ASIA: 'Copa da Ásia' };
 const ESTADUAIS = { SP: 'Paulistão', RJ: 'Campeonato Carioca', MG: 'Campeonato Mineiro', RS: 'Gauchão', PR: 'Campeonato Paranaense', SC: 'Campeonato Catarinense', BA: 'Campeonato Baiano', PE: 'Campeonato Pernambucano', CE: 'Campeonato Cearense', GO: 'Campeonato Goiano', PA: 'Campeonato Paraense', MT: 'Campeonato Mato-Grossense', AL: 'Campeonato Alagoano', RN: 'Campeonato Potiguar', PB: 'Campeonato Paraibano', SE: 'Campeonato Sergipano', AM: 'Campeonato Amazonense' };
 const NORDESTE = ['BA', 'PE', 'CE', 'AL', 'RN', 'PB', 'SE'];
@@ -533,4 +583,4 @@ const CONQUISTAS = {
   selecao: ['Convocado', 'Jogar pela sua seleção'], ovr90: ['Fora de série', 'Chegar a 90 de OVR'], g300: ['Goleador', 'Marcar 300 gols'], j700: ['Incansável', 'Fazer 700 jogos'], t10: ['Sala de troféus', 'Ganhar 10 títulos'], fiel: ['Fidelidade', 'Jogar a carreira inteira em um clube'], mala: ['Mala pronta', 'Jogar em 8 clubes'], mundo4: ['Volta ao mundo', 'Jogar em 5 países'], acesso: ['De volta à elite', 'Conquistar um acesso'], queda: ['Dias difíceis', 'Ser rebaixado']
 };
 
-if (typeof module !== 'undefined') module.exports = { JOGO, PAISES, TORNEIOS, CONTINENTAIS, TIRA_TEIMA, INTERCONTINENTAL, SELECOES, ESTADUAIS, NORDESTE, CLUBES, POSICOES, EVENTOS, CONQUISTAS };
+if (typeof module !== 'undefined') module.exports = { JOGO, PAISES, TORNEIOS, CONTINENTAIS, TIRA_TEIMA, INTERCONTINENTAL, TACAS, SELECOES, ESTADUAIS, NORDESTE, CLUBES, POSICOES, EVENTOS, CONQUISTAS };

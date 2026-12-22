@@ -8,10 +8,10 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 
 ## Como funciona
 
-1. Escolha o ritmo: decisões a cada 1, 2 ou 3 temporadas.
+1. Escolha o ritmo. O padrão é uma decisão por temporada, ano a ano; também dá para jogar de 2 em 2 ou de 3 em 3.
 2. Crie o jogador: país, nome, número, perna dominante e posição.
 3. Assine com um dos três clubes que querem você na base.
-4. Responda às propostas, aos empréstimos e aos imprevistos da carreira.
+4. Responda às propostas, aos empréstimos e aos imprevistos. Eles são sorteados, e você sempre pode recusar um empréstimo.
 5. Aposente-se e compartilhe o resumo.
 
 ## O que tem no jogo
@@ -19,6 +19,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **442 clubes de 15 países**, com escudos e cores.
 - **Campeonatos simulados jogo a jogo**, com classificação completa, acesso, rebaixamento e vagas continentais.
 - **Títulos com nome e ano**: Séries A, B e C, Copa do Brasil, estaduais, Copa do Nordeste, Libertadores, Champions League, copas nacionais e torneios de seleções.
+- **Comemoração e vitrine**: cada taça aparece na tela e vai para a vitrine, que acompanha a carreira inteira.
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
 - **12 eventos de carreira**, com as chances de cada resultado à vista.
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
@@ -47,7 +48,7 @@ Abra <http://localhost:4174>.
 | `motor.js` | Regras da simulação, sem nada de tela |
 | `app.js` | Telas e interação |
 | `estilo.css` | Visual; as cores principais ficam no começo do arquivo |
-| `escudos/`, `bandeiras/` | Imagens dos clubes e países |
+| `escudos/`, `bandeiras/`, `tacas/` | Imagens dos clubes, países e troféus |
 | `teste.js` | Simulação em massa para conferir regras e equilíbrio |
 
 ## Personalizar
@@ -73,6 +74,8 @@ número | nome | país | divisão | força | cor | estado (só no Brasil)
 ```
 
 **Campeonato:** divisões, copas e vagas de cada país ficam em `TORNEIOS`.
+
+**Taça:** a lista `TACAS` liga o nome do título a uma imagem da pasta `tacas/`. Sem imagem, o jogo usa um desenho.
 
 ## Testar
 
@@ -100,6 +103,7 @@ O site está na Vercel e é atualizado a cada commit na branch `main`.
 
 - Inspirado no [Copero](https://copero.com.ar/).
 - Lista de times e escudos: ESPN, dezembro de 2026.
+- Fotos das taças: [TheSportsDB](https://www.thesportsdb.com/).
 - Bandeiras: [flag-icons](https://github.com/lipis/flag-icons), licença MIT.
 
 Nomes e escudos pertencem aos respectivos clubes e servem só para identificá-los. O projeto não tem vínculo com clubes, ligas ou federações.
