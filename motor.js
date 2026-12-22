@@ -125,13 +125,13 @@ const Motor = (() => {
   // 1) na hora: efeito() soma força conforme o seu OVR passa o do elenco e o quanto você joga (t, de 0 a 1);
   // 2) com o tempo: S.imp[clube] cresce a cada temporada boa e some aos poucos depois que você sai.
   const forte = (S, id) => C(id).forca + (S.imp?.[id] || 0);
-  const efeito = (S, id, ovr, t) => t * clamp(4 + (ovr - C(id).forca) * .5, -1, 10);
+  const efeito = (S, id, ovr, t) => t * clamp(4 + (ovr - C(id).forca) * .5, 0, 10);
   function evolui(S, id, ovr, t, nota) {
     S.imp ??= {}; for (const k in S.imp) if (+k !== +id) { S.imp[k] = Math.round(S.imp[k] * 7) / 10; if (S.imp[k] < .5) delete S.imp[k]; }
     const alvo = Math.max(0, (ovr - C(id).forca) * .55) + Math.max(0, nota - 6.5) * 1.5, n = S.imp[id] || 0;
     S.imp[id] = Math.round(clamp(n + (alvo - n) * .4 * (alvo > n ? t : .5), 0, 13) * 10) / 10;
   }
-  // Colocação esperada sem você e com você, e a chance de título na próxima temporada
+  // Colocação esperada sem você e com você, e a chance de título. Serve só para o teste.js medir: o jogo não mostra, para não estragar a surpresa.
   function previsao(S, id) {
     const c = C(id), d = div(S, id), l = daDiv(S, c.pais, d), t = vaga(S, id), F = forte(S, id) + efeito(S, id, S.ovr, t), n = 80; let tit = 0;
     for (let i = 0; i < n; i++) if (campeonato(l.map(q => [q.id, (q.id === id ? F : forte(S, q.id)) + nor(1.8)]), l.length >= 30 || d === 3 ? 1 : 2)[0][0] === id) tit++;
