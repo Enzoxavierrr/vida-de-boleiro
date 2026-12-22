@@ -259,7 +259,7 @@ const Fora = (() => {
   function antes(S) {
     const V = vida(S), e = { ovr: 0, vaga: 1, vende: 0 };
     for (const k in PESO) { const q = estado(V, k); if (q) { const x = PESO[k][q][0]; e.ovr += x.ovr || 0; e.vaga *= x.vaga || 1; e.vende += x.vende || 0; } }
-    S.extra = e; V.crise = V.v.t < BAIXO; V.podiaFicar = S.pend.tipo === 'evento' || !!S.pend.ops?.some(o => o.tipo === 'ficar'); V.jogados = S.hist.length;
+    S.extra = e; V.crise = V.v.t < BAIXO; V.podiaFicar = S.pend.tipo === 'evento' || !!S.pend.ops?.some(o => o.tipo === 'ficar' && !o.luta); V.jogados = S.hist.length;
   }
   // Depois da temporada: reações automáticas e a fila de perguntas
   function depois(S) {
