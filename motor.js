@@ -27,6 +27,8 @@ const Motor = (() => {
     // Um dos quatro convites da base é sempre de um dos seis maiores do país; os outros são sorteados
     const g = pick(D.CLUBES.filter(c => c.pais === S.pais && c.div === 1).sort((a, b) => b.forca - a.forca).slice(0, 6)); l = l.filter(c => c !== g);
     const ops = [{ id: g.id, tipo: 'assinar' }]; while (ops.length < 4 && l.length) { const c = pick(l); l = l.filter(x => x !== c); ops.push({ id: c.id, tipo: 'assinar' }); }
+    // Na base, os dois clubes menores já dão jogos; os dois maiores apostam na sua formação
+    [...ops].sort((a, b) => C(a.id).forca - C(b.id).forca).forEach((o, i) => o.papel = i < 2 ? 'rotacao' : 'promessa');
     S.pend = { tipo: 'ofertas', modo: 'base', ops };
     return S;
   }
@@ -42,12 +44,12 @@ const Motor = (() => {
     if (o.tipo === 'emprestimo') S.emp = S.emp ?? S.clube; else if (o.tipo !== 'renovar') S.emp = null;
     if (o.tipo === 'casa') S.emCasa = o.id; // em casa, o clube não vende nem dispensa você
     if (o.luta) S.min = LUTA; // o clube queria vender ou dispensar: ficar custa parte dos jogos
-    S.clube = o.id; periodo(S);
+    S.papel = o.papel; S.clube = o.id; periodo(S);
   }
   // Devolve qual resultado saiu, para a tela destacar.
   function escolheEvento(S, i) {
     const e = D.EVENTOS.find(x => x.id === S.pend.id), op = e.ops[i]; let k = -1;
-    if (op.sair) { S.clube = S.pend.sair; S.emp = null; }
+    if (op.sair) { S.clube = S.pend.sair; S.papel = S.pend.papel; S.emp = null; }
     else {
       let n = Math.random() * 100; k = op.ef.length - 1;
       for (let j = 0; j < op.ef.length; j++) { if (n < op.ef[j].p) { k = j; break; } n -= op.ef[j].p; }
@@ -155,21 +157,24 @@ const Motor = (() => {
     if (linha) {
       x.art = l.filter(q => q.id !== c.id).map(q => [q.id, Math.max(3, Math.round((12 + (q.forca - media) * .22 + nor(3)) * (.6 + .4 * rod / 38)))]).sort(cai).slice(0, 4);
       v.art = x.gl >= x.art[0][1];
-      const peso = pesoLiga(c.pais, x.div); x.chu = { eu: x.gl * peso, peso, l: [...sorteia(4).map(id => [id, 2 * Math.round(clamp(22 + nor(10), 14, 48))]), [x.art[0][0], x.art[0][1] * peso]].sort(cai).slice(0, 4) };
+      const peso = pesoLiga(c.pais, x.div); x.chu = { eu: x.gl * peso, peso, l: [...sorteia(4).map(id => [id, 2 * Math.round(clamp(28 + nor(10), 16, 50))]), [x.art[0][0], x.art[0][1] * peso]].sort(cai).slice(0, 4) };
       v.chu = x.chu.eu >= x.chu.l[0][1];
     }
     // Bola de Ouro: nota, gols e assistências, títulos, peso da liga e OVR. Na defesa, cada gol vale mais; no gol, contam os jogos sem sofrer.
     const seus = [...x.tit, ...x.sels.filter(q => q[1] === 'Campeão').map(q => q[0])].filter(foto), prod = linha ? (x.g + .7 * x.a) * .8 * clamp(.48 / (P.g + .7 * P.a), 1, 2.6) : x.sg * 1.6;
     const partes = [['Nota', clamp((x.nota - 6) * 12, 0, 36)], [linha ? 'Gols e assistências' : 'Sem sofrer gol', Math.min(40, prod)], ['Títulos', Math.min(60, seus.reduce((s, n) => s + (BOLA[n] || (n === x.liga && x.div === 1 ? (GRANDES.includes(c.pais) ? 12 : 9) : 4)), 0))], ['Liga', x.div > 1 ? 0 : GRANDES.includes(c.pais) ? 14 : conf === 'SULA' ? 8 : 4], ['OVR', clamp((ovr - 75) * 1.2, 0, 28)]].map(q => [q[0], Math.round(q[1])]);
-    x.bola = { eu: partes.reduce((s, q) => s + q[1], 0), partes, l: sorteia(4).map((id, i) => [id, Math.round(clamp(96 - i * 4 + nor(24), 45, 160))]).sort(cai) };
+    x.bola = { eu: partes.reduce((s, q) => s + q[1], 0), partes, l: sorteia(4).map((id, i) => [id, Math.round(clamp(112 - i * 4 + nor(24), 50, 170))]).sort(cai) };
     v.bola = x.j >= 18 && x.bola.eu >= x.bola.l[0][1];
     return v;
   }
   // Quanto o OVR multiplica os gols: 72 é o normal, 90 faz mais que o dobro
+  // Papel que o clube oferece. Vale até a próxima janela: garante um mínimo de jogos, e a promessa evolui mais rápido.
+  const PISO = { idolo: .82, estrela: .82, titular: .62, rotacao: .35 }, TREINO_PROMESSA = .85;
+  const papel = (S, o) => { if (o.luta) return 'fora'; if (o.tipo === 'casa') return 'idolo'; const v = vaga(S, o.id) + nor(.06); return v >= .8 ? 'estrela' : v >= .55 ? 'titular' : S.idade <= 21 ? 'promessa' : 'rotacao'; };
   const faseDe = ovr => clamp(Math.exp((ovr - 72) * .036 + Math.max(0, ovr - 82) * .022), .5, 2.9);
   function temporada(S, h) {
     const c = C(S.clube), P = D.POSICOES[S.pos], T = D.TORNEIOS[c.pais], conf = pais(c.pais).conf, ovr = S.ovr + S.tmp + (S.extra?.ovr || 0), dif = ovr - c.forca; // S.extra só existe na carreira completa (fora.js)
-    let t = Math.min(.95, (S.titular ? .92 : vaga(S, S.clube) * (1 - S.min)) * (S.extra?.vaga ?? 1));
+    let t = Math.min(.95, (S.titular ? .92 : Math.max(vaga(S, S.clube), PISO[S.papel] || 0) * (1 - S.min)) * (S.extra?.vaga ?? 1));
     if (Math.random() < .1 + Math.max(0, S.idade - 30) * .02) t *= r(.6, .88);
     const j = Math.max(1, Math.round(48 * t * r(.85, 1))), nivel = clamp(1 + Math.max(dif, -7) * .028 + nor(.15), .35, 1.9), fase = faseDe(ovr), conta = m => Math.max(0, Math.round(j * m * nivel * fase + nor(Math.sqrt(j * m + .01) * .6)));
     const g = conta(P.g), a = conta(P.a), sg = S.pos === 'GOL' ? Math.round(j * clamp(.3 * nivel, .08, .55)) : 0;
@@ -242,15 +247,18 @@ const Motor = (() => {
     x.tit = x.tit.filter(foto); h.tit.push(...x.tit); h.prem.push(...x.prem); h.temps.push(x);
 
     // Evolução
-    const i = S.idade; if (x.nota >= 6.8 && i <= 31) S.pot += r(.5, 1.5) * (x.nota >= 7.6 ? 1.4 : 1) * clamp((97 - S.pot) / 12, 0, 1); // temporada boa aumenta o potencial
-    const falta = Math.max(-2, S.pot - S.ovr), uso = .5 + .7 * (gigante(c) ? Math.max(t, .7) : t); // treinar num gigante faz crescer mesmo no banco
+    const i = S.idade; if (x.nota >= 6.8 && i <= 31) S.pot += r(.4, 1.2) * (x.nota >= 7.6 ? 1.4 : 1) * clamp((94 - S.pot) / 12, 0, 1); // temporada boa aumenta o potencial
+    const falta = Math.max(-2, S.pot - S.ovr), uso = Math.max(S.papel === 'promessa' ? TREINO_PROMESSA : 0, .5 + .7 * (gigante(c) ? Math.max(t, .7) : t)); // treinar num gigante faz crescer mesmo no banco
     S.ovr = clamp(S.ovr + (i <= 19 ? falta * r(.14, .26) * uso : i <= 24 ? falta * r(.12, .26) * uso : i <= 29 ? falta * .16 * uso + r(-.4, .8) : (i <= 33 ? r(-1.4, .4) : i <= 36 ? r(-2.2, -.2) : i <= 39 ? r(-3, -.8) : r(-4.2, -1.6)) + (x.nota >= 7 ? .4 : 0)), 40, 99);
     S.pico = Math.max(S.pico, Math.round(S.ovr)); S.picoV = Math.max(S.picoV, valor(S));
     S.idade++; S.ano++;
   }
 
   // Monta a próxima decisão. Quase tudo aqui é sorteio, para uma carreira não repetir a outra.
-  function proximo(S) { sorteiaDecisao(S); volta(S); }
+  function proximo(S) {
+    sorteiaDecisao(S); volta(S); const p = S.pend;
+    if (p.tipo === 'ofertas') for (const o of p.ops) { if (o.id != null) o.papel = papel(S, o); } else if (p.tipo === 'evento') p.papel = papel(S, { id: p.sair });
+  }
   function volta(S) {
     const p = S.pend, id = S.hist[0].clube; if (p.tipo !== 'ofertas' || p.modo === 'retorno' || S.idade < VOLTA_IDADE || S.pico < VOLTA_OVR || S.clube === id) return;
     const ops = p.ops.filter(o => o.id !== id), sobra = ops.findLastIndex(o => o.tipo === 'assinar' && o.id !== p.gigante); if (ops.length > 3 && sobra >= 0) ops.splice(sobra, 1); // continuam quatro cartas
