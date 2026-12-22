@@ -237,6 +237,12 @@ function cClube(o, i) {
   const c = M.C(o.id), p = M.pais(c.pais);
   return `<button class="carta clube${o.tipo === 'casa' ? ' casa-volta' : ''}" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para', casa: 'Voltar para casa', luta: 'Ficar e brigar no' }[o.luta ? 'luta' : o.tipo]}</small><b>${c.nome}</b>${PAPEL[o.papel] ? `<small class="papel ${o.papel}">${PAPEL[o.papel][0]}</small>` : ''}</span>${escudo(c)}<span class="onde"><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
 }
+const FOCO = { evoluir: ['Evoluir', 'Cresce mais rápido', 'Joga um pouco menos'], titulo: ['Buscar o título', 'O time fica mais forte', 'Você evolui menos'], torcida: ['Virar ídolo', 'O clube não vende você', 'Sem ganho em campo'] };
+function telaFoco(i) {
+  const c = M.C(S.clube), n = M.fas(S), falta = M.IDOLO - n, l = M.focos(S);
+  $('.dec').outerHTML = `<section class="dec"><h2>Qual é o foco agora?</h2><p>Você fica no ${c.nome}. ${l.includes('torcida') ? `Com ${falta === 1 ? 'mais 1 temporada' : `${n ? 'mais ' : ''}${falta} temporadas`} de foco na torcida, você vira ídolo: joga quase sempre e o clube nunca mais vende nem dispensa você.` : 'Aqui você já é ídolo.'}</p><div class="cartas">${l.map(k => `<button class="carta" data-i="${i}" data-f="${k}"><b>${FOCO[k][0]}${k === 'torcida' ? `<small>${n} de ${M.IDOLO} temporadas</small>` : ''}</b><span class="chs"><span class="ch bom">${FOCO[k][1]}</span><span class="ch">${FOCO[k][2]}</span></span></button>`).join('')}</div><button class="bt b volta" data-a="ofertas">Voltar às propostas</button></section>`;
+  const f = $('.dec'), r = f.getBoundingClientRect(); f.querySelector('.carta').focus({ preventScroll: true }); if (r.top < 120 || r.bottom > innerHeight) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 function decisao() {
   const p = S.pend;
   if (p.tipo === 'fim') { const t = M.totais(S); return `<section class="dec fim"><h2>Sua carreira chegou ao fim</h2><div class="tot"><div><small>Jogos</small>${t.j}</div><div><small>${gol() ? 'Sem sofrer gol' : 'Gols'}</small>${gol() ? t.sg : t.g}</div><div><small>Ast</small>${t.a}</div><div><small>Títulos</small>${t.n}</div></div><div class="trs">${trofeus(t)}</div><div class="par"><button class="bt a" data-a="resumo">Ver resumo</button><button class="bt b" data-a="pais">Jogar novamente</button></div></section>`; }
@@ -341,13 +347,14 @@ async function roleta(ops, k) {
 function decide(b) {
   if (travado) return;
   const i = +b.dataset.i, ev = S.pend.tipo === 'evento', y = scrollY; let k = -1;
+  if (!ev && !b.dataset.f) { const o = S.pend.ops[i]; if (o.tipo === 'ficar' && !o.luta) return telaFoco(i); }
   X?.antes(S);
-  if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i);
+  if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i, b.dataset.f);
   X?.depois(S);
   guarda(CH, S); travado = true;
   app.querySelectorAll('.carta').forEach(x => x.disabled = true); b.classList.add('foi');
   (async () => {
-    await roleta([...b.querySelectorAll('.ch')], k);
+    await roleta(ev ? [...b.querySelectorAll('.ch')] : [], k);
     if (tela === 'jogo') {
       const h = S.hist.at(-1), t = premios(h), l = [...convocacoes(h), ...t], antes = lidos(); jogo(true, t); if (!l.length && innerWidth >= 1100) corre(antes); scrollTo(0, y); app.inert = true;
       try { if (l.length) await comemora(l); } finally { app.inert = false; }
@@ -383,6 +390,7 @@ document.addEventListener('click', e => {
   else if (d.a === 'contar') navigator.clipboard.writeText(Escudo.texto(DI.dia, DI.alvo, DI.chutes, location.origin)).then(() => b.textContent = 'Copiado', () => b.textContent = 'O navegador não deixou copiar');
   else if (d.a === 'passar') chuta(Escudo.PASSA);
   else if (d.a === 'diario' || d.a === 'hoje') { partida(); vai('diario'); } else if (d.a === 'treino') { partida(true); vai('diario'); }
+  else if (d.a === 'ofertas') { if (!travado) { $('.dec').outerHTML = decisao(); $('.dec .carta').focus({ preventScroll: true }); } }
   else if (d.a === 'continuar') vai('jogo');
   else if (d.a === 'nova') { S = M.nova({ ...F, nome: F.nome.trim() || 'Sobrenome', num: +F.num || 10 }); guarda(CH, S); vai('jogo'); }
   else if (d.a) vai(d.a);
