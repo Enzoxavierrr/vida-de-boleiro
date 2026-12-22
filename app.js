@@ -57,7 +57,7 @@ const premios = h => [...h.temps.flatMap(x => [...x.tit, ...(x.sel?.[1] === 'Cam
 function vitrine(menos = []) {
   const t = {}; for (const p of S.hist.flatMap(premios)) t[p.n] = (t[p.n] || 0) + 1; for (const p of menos) t[p.n]--;
   const l = Object.entries(t), n = l.reduce((s, x) => s + x[1], 0);
-  return `<section class="vitrine" aria-label="Vitrine de títulos">${n ? '' : `<p>${TACA}Vitrine vazia</p>`}${l.map(([k, q]) => `<span class="vt${q ? '' : ' falta'}" data-v="${esc(k)}" title="${k}">${trofeu(k)}<b>${q > 1 ? q : ''}</b></span>`).join('')}</section>`;
+  return `<section class="vitrine" aria-label="Vitrine de títulos"><h2>Títulos</h2>${n ? '' : `<p>${TACA}Vitrine vazia</p>`}${l.map(([k, q]) => `<span class="vt${q ? '' : ' falta'}" data-v="${esc(k)}" tabindex="0">${trofeu(k).replace(/ title="[^"]*"|<title>.*?<\/title>/g, '')}<em>${k}</em><b>${q > 1 ? q + 'x' : ''}</b></span>`).join('')}</section>`;
 }
 // Comemoração: cada taça cresce no meio da tela, espera e voa para a vitrine. Um toque pula para a próxima.
 const espera = (ms, pulo) => new Promise(r => { const t = setTimeout(r, ms); pulo.agora = () => { clearTimeout(t); r(); }; });
@@ -72,9 +72,9 @@ async function comemora(l) {
     if (alvo) {
       const v = $('.vitrine').getBoundingClientRect(); if (v.top < 0 || v.bottom > innerHeight) $('.cartao').scrollIntoView({ block: 'start' });
       alvo.classList.remove('falta'); $('.vitrine p')?.remove();
-      const a = g.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+      const a = g.getBoundingClientRect(), b = alvo.querySelector('.tr').getBoundingClientRect();
       if (!calmo) { el.classList.add('voa'); g.style.transition = 'transform .7s cubic-bezier(.5,0,.3,1)'; g.style.transform = `translate(${b.x + b.width / 2 - a.x - a.width / 2}px, ${b.y + b.height / 2 - a.y - a.height / 2}px) scale(${b.height / a.height})`; alvo.style.opacity = 0; await espera(720, pulo); alvo.style.opacity = ''; }
-      const q = premiosAte(l, i, p.n); alvo.querySelector('b').textContent = q > 1 ? q : ''; alvo.classList.add('chegou'); el.classList.remove('voa');
+      const q = premiosAte(l, i, p.n); alvo.querySelector('b').textContent = q > 1 ? q + 'x' : ''; alvo.classList.add('chegou'); el.classList.remove('voa');
     }
   }
   el.remove();
@@ -180,6 +180,12 @@ document.addEventListener('click', e => {
   else if (d.a === 'continuar') vai('jogo');
   else if (d.a === 'nova') { S = M.nova({ ...F, nome: F.nome.trim() || 'Sobrenome', num: +F.num || 10 }); guarda(CH, S); vai('jogo'); }
   else if (d.a) vai(d.a);
+});
+// Nome da taça na vitrine: empurra o balão para dentro da tela quando ela está na beirada
+for (const ev of ['pointerover', 'focusin']) document.addEventListener(ev, e => {
+  const b = e.target.closest?.('.vt')?.querySelector('em'); if (!b) return;
+  b.style.setProperty('--dx', '0px'); const r = b.getBoundingClientRect(), max = document.documentElement.clientWidth - 8;
+  b.style.setProperty('--dx', (r.left < 8 ? 8 - r.left : r.right > max ? max - r.right : 0) + 'px');
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'busca') { busca = e.target.value; app.querySelector('.paises').innerHTML = listaPaises(); }
