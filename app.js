@@ -237,11 +237,11 @@ function cClube(o, i) {
   const c = M.C(o.id), p = M.pais(c.pais);
   return `<button class="carta clube${o.tipo === 'casa' ? ' casa-volta' : ''}" data-i="${i}" style="${cor(c)}"><span><small>${{ assinar: 'Assinar com', ficar: 'Ficar no', voltar: 'Voltar para o', renovar: 'Seguir emprestado no', emprestimo: 'Empréstimo para', sair: 'Sair para', casa: 'Voltar para casa', luta: 'Ficar e brigar no' }[o.luta ? 'luta' : o.tipo]}</small><b>${c.nome}</b>${PAPEL[o.papel] ? `<small class="papel ${o.papel}">${PAPEL[o.papel][0]}</small>` : ''}</span>${escudo(c)}<span class="onde"><small>${M.liga(S, o.id)}</small><small class="pa">${bandeira(p)}${p.nome}</small></span></button>`;
 }
-const FOCO = { evoluir: ['Evoluir', 'Cresce mais rápido', 'Joga um pouco menos'], titulo: ['Buscar o título', 'O time fica mais forte', 'Você evolui menos'], torcida: ['Virar ídolo', 'O clube não vende você', 'Sem ganho em campo'] };
-function telaFoco(i) {
-  const c = M.C(S.clube), n = M.fas(S), falta = M.IDOLO - n, l = M.focos(S);
-  $('.dec').outerHTML = `<section class="dec"><h2>Qual é o foco agora?</h2><p>Você fica no ${c.nome}. ${l.includes('torcida') ? `Com ${falta === 1 ? 'mais 1 temporada' : `${n ? 'mais ' : ''}${falta} temporadas`} de foco na torcida, você vira ídolo: joga quase sempre e o clube nunca mais vende nem dispensa você.` : 'Aqui você já é ídolo.'}</p><div class="cartas">${l.map(k => `<button class="carta" data-i="${i}" data-f="${k}"><b>${FOCO[k][0]}${k === 'torcida' ? `<small>${n} de ${M.IDOLO} temporadas</small>` : ''}</b><span class="chs"><span class="ch bom">${FOCO[k][1]}</span><span class="ch">${FOCO[k][2]}</span></span></button>`).join('')}</div><button class="bt b volta" data-a="ofertas">Voltar às propostas</button></section>`;
-  const f = $('.dec'), r = f.getBoundingClientRect(); f.querySelector('.carta').focus({ preventScroll: true }); if (r.top < 120 || r.bottom > innerHeight) f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+const FOCO = { '': ['Equilíbrio', 'Sem ganho e sem custo.'], evoluir: ['Evoluir', 'Cresce mais rápido, mas joga um pouco menos.'], titulo: ['Título', 'O time fica mais forte, mas você evolui menos.'], torcida: ['Ídolo', ''] };
+function painelFoco() {
+  if (S.pend.tipo === 'fim') return '';
+  const f = S.foco || '', id = M.eIdolo(S), n = M.fas(S), txt = f === 'torcida' ? `O clube não vende você. Com ${M.IDOLO} temporadas no mesmo clube, vira ídolo para sempre: ${n} de ${M.IDOLO}.` : FOCO[f][1];
+  return `<div class="foco"><h3>Seu foco</h3><div role="radiogroup" aria-label="Seu foco">${Object.keys(FOCO).map(k => `<button role="radio" aria-checked="${k === f}" data-foco="${k}"${k === 'torcida' && id ? ' disabled' : ''}>${k === 'torcida' && id ? 'Já é ídolo' : FOCO[k][0]}</button>`).join('')}</div><p>${txt}</p></div>`;
 }
 function decisao() {
   const p = S.pend;
@@ -254,7 +254,7 @@ const trofeus = t => [...Object.entries(t.tit), ...Object.entries(t.prem)].map((
 function jogo(nova, menos) {
   if (S.pend.tipo === 'fim') { feitas = [...new Set([...feitas, ...S.pend.got])]; guarda(CH + '-conquistas', feitas); }
   if (nova || !S.hist[vendo.h]) vendo = { h: S.hist.length - 1, t: 9 };
-  app.innerHTML = `${mini()}<div class="mesa"><div class="ficha">${cartao()}${X ? X.painel(S) : ''}<div class="estante">${vitrine(menos)}${S.hist.length ? somas() : ''}</div></div><div class="lance">${festa()}${resumoTemp()}${X ? X.zona(S, decisao) : decisao()}</div>${tabela(nova)}<aside>${painel()}</aside></div>` + `<p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
+  app.innerHTML = `${mini()}<div class="mesa"><div class="ficha">${cartao()}${X ? X.painel(S) : ''}${painelFoco()}<div class="estante">${vitrine(menos)}${S.hist.length ? somas() : ''}</div></div><div class="lance">${festa()}${resumoTemp()}${X ? X.zona(S, decisao) : decisao()}</div>${tabela(nova)}<aside>${painel()}</aside></div>` + `<p class="aviso">Nomes e escudos pertencem aos clubes e servem só para identificar os times. Este jogo não tem vínculo com eles.</p>`;
   encolhe();
 }
 
@@ -347,9 +347,8 @@ async function roleta(ops, k) {
 function decide(b) {
   if (travado) return;
   const i = +b.dataset.i, ev = S.pend.tipo === 'evento', y = scrollY; let k = -1;
-  if (!ev && !b.dataset.f) { const o = S.pend.ops[i]; if (o.tipo === 'ficar' && !o.luta) return telaFoco(i); }
   X?.antes(S);
-  if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i, b.dataset.f);
+  if (ev) k = M.escolheEvento(S, i); else M.escolheOferta(S, i);
   X?.depois(S);
   guarda(CH, S); travado = true;
   app.querySelectorAll('.carta').forEach(x => x.disabled = true); b.classList.add('foi');
@@ -369,6 +368,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'inicio') return vai('inicio');
   if (b.getAttribute('aria-current')) return scrollTo({ top: 0, behavior: 'smooth' }); // já está nessa tela
+  if (d.foco != null) { if (!travado) { S.foco = d.foco || null; guarda(CH, S); $('.foco').outerHTML = painelFoco(); $(`[data-foco="${d.foco}"]`).focus({ preventScroll: true }); } return; }
   if (d.i) return decide(b);
   if (d.chute) return chuta(+d.chute);
   if (d.h || d.t) {
@@ -390,7 +390,6 @@ document.addEventListener('click', e => {
   else if (d.a === 'contar') navigator.clipboard.writeText(Escudo.texto(DI.dia, DI.alvo, DI.chutes, location.origin)).then(() => b.textContent = 'Copiado', () => b.textContent = 'O navegador não deixou copiar');
   else if (d.a === 'passar') chuta(Escudo.PASSA);
   else if (d.a === 'diario' || d.a === 'hoje') { partida(); vai('diario'); } else if (d.a === 'treino') { partida(true); vai('diario'); }
-  else if (d.a === 'ofertas') { if (!travado) { $('.dec').outerHTML = decisao(); $('.dec .carta').focus({ preventScroll: true }); } }
   else if (d.a === 'continuar') vai('jogo');
   else if (d.a === 'nova') { S = M.nova({ ...F, nome: F.nome.trim() || 'Sobrenome', num: +F.num || 10 }); guarda(CH, S); vai('jogo'); }
   else if (d.a) vai(d.a);

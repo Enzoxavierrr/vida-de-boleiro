@@ -38,19 +38,17 @@ const Motor = (() => {
     return D.CLUBES.filter(c => c.id !== S.clube && c.id !== casa && !c.filial && extra(c)).map(c => ({ c, s: -Math.abs(c.forca - S.ovr - 1.5) + nor(3) + (c.pais === aqui ? 1.5 : 0) + (c.pais === S.pais ? (S.idade >= 30 ? 3 : 1) : 0) - (c.pais !== S.pais && S.idade < 18 ? 20 : 0) })).sort((a, b) => b.s - a.s).slice(0, n).map(x => ({ id: x.c.id, tipo: 'assinar' }));
   }
 
-  // Foco da temporada: só para quem decide ficar no clube. Cada um tem um ganho e um custo.
+  // Foco (S.foco): o jogador muda quando quiser no painel, e vale até mudar de novo. Sem foco, a temporada é equilibrada.
   const IDOLO = 3; // temporadas com foco na torcida até virar ídolo
   const fas = S => S.fas?.id === S.clube ? S.fas.n : 0;
-  const focos = S => ['evoluir', 'titulo', ...(S.emCasa === S.clube ? [] : ['torcida'])];
-  function escolheOferta(S, i, foco) {
+  const eIdolo = S => S.clube != null && S.emCasa === S.clube;
+  function escolheOferta(S, i) {
     const o = S.pend.ops[i];
     if (o.tipo === 'parar') return encerra(S);
     if (o.tipo === 'emprestimo') S.emp = S.emp ?? S.clube; else if (o.tipo !== 'renovar') S.emp = null;
     if (o.tipo === 'casa') S.emCasa = o.id; // em casa, o clube não vende nem dispensa você
     if (o.luta) S.min = LUTA; // o clube queria vender ou dispensar: ficar custa parte dos jogos
-    S.papel = o.papel; S.clube = o.id; S.foco = o.tipo === 'ficar' && !o.luta && focos(S).includes(foco) ? foco : null;
-    if (S.foco === 'torcida') { S.fas = { id: o.id, n: fas(S) + anos(S) }; if (S.fas.n >= IDOLO) S.emCasa = o.id; }
-    periodo(S);
+    S.papel = o.papel; S.clube = o.id; periodo(S);
   }
   // Devolve qual resultado saiu, para a tela destacar.
   function escolheEvento(S, i) {
@@ -68,7 +66,8 @@ const Motor = (() => {
     const h = { idade: S.idade, clube: S.clube, emp: S.emp != null, ovr: Math.round(S.ovr + S.tmp), j: 0, g: 0, a: 0, sg: 0, tit: [], prem: [], temps: [], sobe: 0, cai: 0 };
     for (let y = 0; y < anos(S) && S.idade < IDADE_FIM + 1; y++) temporada(S, h);
     S.tmp = S.min = S.titular = 0; S.hist.push(h);
-    proximo(S); S.foco = null;
+    if (S.foco === 'torcida' && S.emp == null) { S.fas = { id: S.clube, n: fas(S) + anos(S) }; if (S.fas.n >= IDOLO) S.emCasa = S.clube; }
+    proximo(S); if (S.foco === 'torcida' && eIdolo(S)) S.foco = null; // chegou lá: volta ao equilíbrio
   }
 
   // Mata-mata: devolve a fase em que o seu clube parou, ou 'Campeão'. l = [[id, força do dia]]
@@ -181,7 +180,7 @@ const Motor = (() => {
   function temporada(S, h) {
     const c = C(S.clube), P = D.POSICOES[S.pos], T = D.TORNEIOS[c.pais], conf = pais(c.pais).conf, ovr = S.ovr + S.tmp + (S.extra?.ovr || 0), dif = ovr - c.forca; // S.extra só existe na carreira completa (fora.js)
     let t = Math.min(.95, (S.titular ? .92 : Math.max(vaga(S, S.clube), PISO[S.papel] || 0) * (1 - S.min)) * (S.extra?.vaga ?? 1));
-    if (S.foco === 'evoluir') t *= .88; // mais treino, menos jogo
+    if (S.foco === 'evoluir') t *= .82; // mais treino, menos jogo
     if (Math.random() < .1 + Math.max(0, S.idade - 30) * .02) t *= r(.6, .88);
     const j = Math.max(1, Math.round(48 * t * r(.85, 1))), nivel = clamp(1 + Math.max(dif, -7) * .028 + nor(.15), .35, 1.9), fase = faseDe(ovr), conta = m => Math.max(0, Math.round(j * m * nivel * fase + nor(Math.sqrt(j * m + .01) * .6)));
     const g = conta(P.g), a = conta(P.a), sg = S.pos === 'GOL' ? Math.round(j * clamp(.3 * nivel, .08, .55)) : 0;
@@ -191,7 +190,7 @@ const Motor = (() => {
 
     let embalo = [null, 0]; // o rival que vem embalado na temporada
     // Clubes: quem está forte e com você em campo ganha mais
-    const F = forte(S, c.id) + efeito(S, c.id, ovr, t) + (S.foco === 'titulo' ? 2 : 0), d = div(S, c.id), dia = (x, s = 2) => [x.id, (x.id === c.id ? F : forte(S, x.id) + (x.id === embalo[0] ? embalo[1] : 0)) + nor(s)];
+    const F = forte(S, c.id) + efeito(S, c.id, ovr, t) + (S.foco === 'titulo' ? 2.2 : 0), d = div(S, c.id), dia = (x, s = 2) => [x.id, (x.id === c.id ? F : forte(S, x.id) + (x.id === embalo[0] ? embalo[1] : 0)) + nor(s)];
     const x = { ano: S.ano, idade: S.idade, j, g, a, sg, nota: Math.round(clamp(nota, 4, 9.9) * 10) / 10, liga: T.ligas[d - 1], div: d, copas: [], tit: [], prem: [], sels: [] };
     const joga = (nome, l) => { if (!foto(nome)) return false; const f = mata(l, c.id); x.copas.push([nome, f]); if (f === 'Campeão') x.tit.push(nome); return f === 'Campeão'; };
     const doPais = D.CLUBES.filter(q => q.pais === c.pais && !q.filial), l = daDiv(S, c.pais, d);
@@ -255,8 +254,8 @@ const Motor = (() => {
 
     // Evolução
     const i = S.idade; if (x.nota >= 6.8 && i <= 31) S.pot += r(.4, 1.2) * (x.nota >= 7.6 ? 1.4 : 1) * clamp((94 - S.pot) / 12, 0, 1); // temporada boa aumenta o potencial
-    const falta = Math.max(-2, S.pot - S.ovr), treino = { evoluir: 1, titulo: -1 }[S.foco] || 0, uso = (1 + treino * .3) * Math.max(S.papel === 'promessa' ? TREINO_PROMESSA : 0, .5 + .7 * (gigante(c) ? Math.max(t, .7) : t)); // treinar num gigante faz crescer mesmo no banco
-    S.ovr = clamp(S.ovr + (i <= 19 ? falta * r(.14, .26) * uso : i <= 24 ? falta * r(.12, .26) * uso : i <= 29 ? falta * .16 * uso + r(-.4, .8) : (i <= 33 ? r(-1.4, .4) : i <= 36 ? r(-2.2, -.2) : i <= 39 ? r(-3, -.8) : r(-4.2, -1.6)) + (x.nota >= 7 ? .4 : 0) + (i > 24 ? treino * .4 : 0)), 40, 99);
+    const falta = Math.max(-2, S.pot - S.ovr), treino = { evoluir: .15, titulo: -.12 }[S.foco] || 0, uso = (1 + treino) * Math.max(S.papel === 'promessa' ? TREINO_PROMESSA : 0, .5 + .7 * (gigante(c) ? Math.max(t, .7) : t)); // treinar num gigante faz crescer mesmo no banco
+    S.ovr = clamp(S.ovr + (i <= 19 ? falta * r(.14, .26) * uso : i <= 24 ? falta * r(.12, .26) * uso : i <= 29 ? falta * .16 * uso + r(-.4, .8) : (i <= 33 ? r(-1.4, .4) : i <= 36 ? r(-2.2, -.2) : i <= 39 ? r(-3, -.8) : r(-4.2, -1.6)) + (x.nota >= 7 ? .4 : 0) + (i > 24 ? treino : 0)), 40, 99);
     S.pico = Math.max(S.pico, Math.round(S.ovr)); S.picoV = Math.max(S.picoV, valor(S));
     S.idade++; S.ano++;
   }
@@ -324,6 +323,6 @@ const Motor = (() => {
     const ok = { fim: 1, liga: Object.values(D.TORNEIOS).some(x => k[x.ligas[0]]), liberta: k.Libertadores, champions: k['Champions League'], mundo: k['Copa do Mundo'], bola: t.prem['Bola de Ouro'], chuteira: t.prem['Chuteira de Ouro'], planeta: k['Mundial de Clubes'], artcopa: t.prem['Artilheiro da Copa do Mundo'], ouro: k['Olimpíadas'], amarelinha: S.sel.tit.length >= 3, selecao: S.sel.j, ovr90: S.pico >= 90, g300: t.g >= 300, j700: t.j >= 700, t10: t.n >= 10, idolo: t.clubes.length === 1, fiel: S.hist.some((h, i) => { let n = 0; while (S.hist[i]?.clube === h.clube) n += S.hist[i++].temps.length; return n >= 6; }), mala: t.clubes.length >= 8, mundo4: ps >= 5, acesso: S.hist.some(h => h.sobe), queda: S.hist.some(h => h.cai) };
     S.pend = { tipo: 'fim', got: Object.keys(ok).filter(x => ok[x]) };
   }
-  return { foto, nova, focos, fas, IDOLO, escolheOferta, escolheEvento, valor, liga, lugar, previsao, anos, totais, C, pais, IDADE_FIM };
+  return { foto, nova, eIdolo, fas, IDOLO, escolheOferta, escolheEvento, valor, liga, lugar, previsao, anos, totais, C, pais, IDADE_FIM };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
