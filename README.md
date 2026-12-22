@@ -8,10 +8,11 @@ Site estático, sem instalação nem build. Para jogar localmente:
 
 Depois abra http://localhost:4174.
 
-- `dados.js`: nome do jogo, textos, clubes, países, eventos e conquistas
+- `dados.js`: nome do jogo, textos, clubes, países, campeonatos, eventos e conquistas
+- `escudos/` e `bandeiras/`: imagens. O número do arquivo do escudo é o primeiro campo do clube em `dados.js`
 - `motor.js`: regras da simulação
 - `app.js`: telas
 - `estilo.css`: visual
 - `teste.js`: `node teste.js` simula milhares de carreiras para conferir o equilíbrio
 
-Os nomes de clubes servem só para identificar os times na simulação. O projeto não tem vínculo com eles.
+Nomes e escudos pertencem aos clubes e servem só para identificar os times na simulação. O projeto não tem vínculo com eles. Lista de times e escudos obtida da ESPN em dezembro de 2026; bandeiras do projeto flag-icons (licença MIT).
