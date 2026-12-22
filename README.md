@@ -1,4 +1,4 @@
-# Simulador de carreira
+# Vida de Boleiro
 
 Jogo de navegador em que você cria um jogador de futebol aos 16 anos e decide a carreira dele até a aposentadoria.
 

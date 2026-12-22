@@ -1,7 +1,7 @@
 // TUDO QUE VOCÊ VAI QUERER MUDAR ESTÁ AQUI: nome do jogo, textos, clubes, países, eventos e conquistas.
 
 const JOGO = {
-  nome: 'meu jogo',                       // aparece no topo e no cartão de resumo
+  nome: 'Vida de Boleiro',                // aparece no topo e no cartão de resumo
   titulo: 'Construa sua carreira no futebol',
   texto: 'Escolha de onde você vem, tome as decisões que importam e veja até onde o destino leva a sua carreira.',
   anoInicial: 2027,
