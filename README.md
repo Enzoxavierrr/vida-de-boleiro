@@ -6,7 +6,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 
 **[Jogar agora](https://vida-de-boleiro.vercel.app)**
 
-![Tela da carreira, com o histórico do jogador à esquerda e a classificação da temporada à direita](docs/carreira.jpg)
+![Tela da carreira: ficha do jogador e taças à esquerda, resumo e propostas no centro, classificação à direita](docs/carreira.jpg)
 
 ## Como funciona
 
@@ -33,7 +33,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
 - **Progresso salvo no navegador**, sem cadastro.
 
-<img src="docs/celular.jpg" width="300" alt="Tela no celular, com aviso de campeão, propostas de clubes e resumo da temporada">
+<img src="docs/celular.jpg" width="300" alt="Tela no celular, com a ficha do jogador, o resumo da temporada e as propostas de clubes">
 
 ## Rodar no computador
 
