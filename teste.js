@@ -4,6 +4,7 @@ let tam = 0; const nt = [], modo = {}, prem = {}, selT = {}, got = {}, ev = {}, 
 for (const c of D.CLUBES) if (!D.TORNEIOS[c.pais].ligas[c.div - 1]) throw Error('liga ' + c.nome);
 for (const p of D.PAISES) if (D.CLUBES.filter(c => c.pais === p.id).length < 3) throw Error('poucos clubes ' + p.nome);
 for (const e of D.EVENTOS) for (const o of e.ops) if (o.ef && o.ef.reduce((s, x) => s + x.p, 0) !== 100) throw Error('soma ' + e.id);
+for (const e of D.EVENTOS) for (const o of e.ops) if (o.ef?.length > 1 && !(o.ef[0].tipo === 'bom' && o.ef[0].p >= 60)) throw Error('chance ruim maior ' + e.id);
 for (; N < (+process.argv[2] || 3000) && Date.now() - t0 < 25000; N++) {
   const S = M.nova({ nome: 'T', num: 9, pe: 'D', pos: pick(Object.keys(D.POSICOES)), pais: N % 2 ? 'BRA' : pick(D.PAISES).id, ritmo: pick(['intensa', 'normal', 'expressa']) });
   let g = 0; while (S.pend.tipo !== 'fim') { if (++g > 60) throw Error('loop'); dec++; const p = S.pend;
