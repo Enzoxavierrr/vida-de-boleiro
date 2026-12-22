@@ -6,6 +6,7 @@ const Motor = (() => {
   const mapa = new Map(D.CLUBES.map(c => [c.id, c])), C = id => mapa.get(id), pais = id => D.PAISES.find(p => p.id === id);
   const div = (S, id) => S.div[id] || C(id).div;
   const liga = (S, id) => D.TORNEIOS[C(id).pais].ligas[div(S, id) - 1];
+  const CHAMPIONS_DURA = 2;   // quanto o seu clube perde de força na Champions; mais alto, mais difícil
   const IDADE_PARAR = 36, IDADE_FIM = 45;   // a partir de quando você pode parar, e o limite do jogo
   // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 76 de OVR.
   const OVR_GIGANTE = 76, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
@@ -150,7 +151,8 @@ const Motor = (() => {
     if (ganhouCopa) melhor(Math.min(conf === 'EURO' ? 1 : 0, nomes.length - 1));
     if (cont != null && nomes[cont]) {
       const n = conf === 'SULA' || conf === 'EURO' ? 32 : 16, rk = D.CLUBES.filter(q => q !== c && pais(q.pais).conf === conf && div(S, q.id) === 1).map(q => [q.forca + nor(3), q]).sort((p, q) => q[0] - p[0]).map(q => q[1]);
-      if (joga(nomes[cont], [c, ...rk.slice(cont * n, cont * n + n - 1)].map(q => dia(q)))) {
+      const duro = nomes[cont] === 'Champions League' ? CHAMPIONS_DURA : 0;
+      if (joga(nomes[cont], [c, ...rk.slice(cont * n, cont * n + n - 1)].map(q => { const [id, f] = dia(q); return [id, id === c.id ? f - duro : f]; }))) {
         melhor(0); if (cont === 0) S.mundial = { id: c.id, ano: S.ano }; const rival = (cf, pula) => dia(D.CLUBES.filter(q => q !== c && pais(q.pais).conf === cf).sort((p, q) => q.forca - p.forca)[int(pula, pula + 7)]);
         if (cont < 2 && D.TIRA_TEIMA[conf]) joga(D.TIRA_TEIMA[conf], [dia(c), rival(conf, 0)]);
         if (cont === 0) joga(D.INTERCONTINENTAL, [dia(c), rival(conf === 'EURO' ? 'SULA' : 'EURO', 0)]);
