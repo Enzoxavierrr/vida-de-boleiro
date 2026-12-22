@@ -22,6 +22,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **Títulos com foto da taça**: Séries A e B, Copa do Brasil, estaduais, Copa do Nordeste, Libertadores, Champions League, Mundial de Clubes e copas nacionais.
 - **Seleção**: convocações para a base, as Olimpíadas e a principal, com Copa do Mundo, Copa América, Eurocopa e Liga das Nações.
 - **Prêmios individuais**: Bola de Ouro, Chuteira de Ouro, artilharias e craque de cada competição.
+- **Cada carreira, um futebol diferente**: as forças dos clubes são sorteadas em cada divisão, e a primeira tabela que você joga numa liga define os favoritos dela.
 - **Roleta**: nas decisões com mais de um resultado possível, a luz corre entre as opções até parar.
 - **Comemoração e vitrine**: cada taça aparece na tela e vai para a vitrine, que acompanha a carreira inteira.
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
