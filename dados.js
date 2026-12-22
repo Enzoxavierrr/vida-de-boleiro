@@ -578,7 +578,7 @@ const CLUBES = `
 
 // g e a = gols e assistências por jogo. x e y = lugar no campinho, em %.
 const POSICOES = {
-  PE: { g: .28, a: .16, x: 17, y: 14 }, CA: { g: .4, a: .11, x: 50, y: 10 }, PD: { g: .28, a: .16, x: 83, y: 14 }, MEI: { g: .22, a: .22, x: 50, y: 26 },
+  PE: { g: .28, a: .16, x: 17, y: 14 }, CA: { g: .4, a: .15, x: 50, y: 10 }, PD: { g: .28, a: .16, x: 83, y: 14 }, MEI: { g: .22, a: .22, x: 50, y: 26 },
   ME: { g: .16, a: .18, x: 19, y: 38 }, MC: { g: .1, a: .15, x: 50, y: 42 }, MD: { g: .16, a: .18, x: 81, y: 38 }, VOL: { g: .05, a: .07, x: 50, y: 60 },
   LE: { g: .04, a: .12, x: 17, y: 66 }, LD: { g: .04, a: .12, x: 83, y: 66 }, ZAG: { g: .06, a: .02, x: 50, y: 76 }, GOL: { g: 0, a: .005, x: 50, y: 92 }
 };
