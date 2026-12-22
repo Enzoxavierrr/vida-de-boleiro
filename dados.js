@@ -101,7 +101,9 @@ const TACAS = {
   'Campeonato Catarinense': 'campeonato-catarinense.png',
   'Campeonato Carioca': 'campeonato-carioca.png',
   'Campeonato Cearense': 'campeonato-cearense.png',
-  'Gauchão': 'gauchao.png'
+  'Gauchão': 'gauchao.png',
+  'Copa Intercontinental': 'copa-intercontinental.png',
+  'Supercopa do Chile': 'supercopa-do-chile.png'
 };
 const SELECOES = { SULA: 'Copa América', EURO: 'Eurocopa', NORTE: 'Copa Ouro', ASIA: 'Copa da Ásia' };
 const ESTADUAIS = { SP: 'Paulistão', RJ: 'Campeonato Carioca', MG: 'Campeonato Mineiro', RS: 'Gauchão', PR: 'Campeonato Paranaense', SC: 'Campeonato Catarinense', BA: 'Campeonato Baiano', PE: 'Campeonato Pernambucano', CE: 'Campeonato Cearense', GO: 'Campeonato Goiano', PA: 'Campeonato Paraense', MT: 'Campeonato Mato-Grossense', AL: 'Campeonato Alagoano', RN: 'Campeonato Potiguar', PB: 'Campeonato Paraibano', SE: 'Campeonato Sergipano', AM: 'Campeonato Amazonense' };
