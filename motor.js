@@ -9,6 +9,8 @@ const Motor = (() => {
   const CHAMPIONS_DURA = 3;   // quanto o seu clube perde de força na Champions; mais alto, mais difícil
   const IDADE_PARAR = 36, IDADE_FIM = 45;   // a partir de quando você pode parar, e o limite do jogo
   // Gigantes da Europa: força 86 ou mais. Passam a procurar você a partir de 76 de OVR.
+  // Volta para casa: quem já foi craque recebe, no fim da carreira, o convite do clube onde começou
+  const VOLTA_IDADE = 33, VOLTA_OVR = 91;
   const OVR_GIGANTE = 76, gigante = c => c.forca >= 86 && pais(c.pais).conf === 'EURO';
 
   // Quanto você joga, de 0 a 1. A partir de 84 de OVR, craque é titular em qualquer clube.
@@ -37,6 +39,7 @@ const Motor = (() => {
     const o = S.pend.ops[i];
     if (o.tipo === 'parar') return encerra(S);
     if (o.tipo === 'emprestimo') S.emp = S.emp ?? S.clube; else if (o.tipo !== 'renovar') S.emp = null;
+    if (o.tipo === 'casa') S.emCasa = o.id; // em casa, o clube não vende nem dispensa você
     S.clube = o.id; periodo(S);
   }
   // Devolve qual resultado saiu, para a tela destacar.
@@ -242,7 +245,13 @@ const Motor = (() => {
   }
 
   // Monta a próxima decisão. Quase tudo aqui é sorteio, para uma carreira não repetir a outra.
-  function proximo(S) {
+  function proximo(S) { sorteiaDecisao(S); volta(S); }
+  function volta(S) {
+    const p = S.pend, id = S.hist[0].clube; if (p.tipo !== 'ofertas' || p.modo === 'retorno' || S.idade < VOLTA_IDADE || S.pico < VOLTA_OVR || S.clube === id) return;
+    const ops = p.ops.filter(o => o.id !== id), k = ops.findIndex(o => o.tipo === 'parar'); ops.splice(k < 0 ? ops.length : k, 0, { id, tipo: 'casa' });
+    p.ops = ops; if (p.gigante === id) delete p.gigante; if (!S.chamou) p.volta = S.chamou = id; // na primeira vez, o convite é a manchete
+  }
+  function sorteiaDecisao(S) {
     if (S.idade > IDADE_FIM) return encerra(S);
     const casa = S.emp ?? S.clube, sorte = p => Math.random() < p, mistura = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const emprestimos = n => ofertas(S, n, c => c.pais === C(casa).pais && c.forca < C(casa).forca).map(o => ({ ...o, tipo: 'emprestimo' }));
@@ -255,7 +264,7 @@ const Motor = (() => {
       return void (S.pend = { tipo: 'ofertas', modo: 'retorno', ops: [...junta(mistura(l), sorte(.7) ? 2 : 1), { id: casa, tipo: 'voltar' }] });
     }
     // Ídolo: enquanto não sair do clube da base, ele nunca vende nem dispensa você
-    const idolo = S.idolo && S.hist.every(h => h.clube === casa);
+    const idolo = S.emCasa === casa || S.idolo && S.hist.every(h => h.clube === casa);
     if (!idolo && S.idade >= 33 && (S.ovr < C(casa).forca - 7 || S.ovr < 60)) return void (S.pend = { tipo: 'ofertas', modo: 'fim', ops: [...ofertas(S, 2), { tipo: 'parar' }] });
 
     const ev = D.EVENTOS.filter(e => !S.usados.some(u => u === e.id || (u[0] === e.id && S.idade - u[1] < 7)) && (!e.quando || e.quando(S)));
