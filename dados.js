@@ -6,7 +6,7 @@ const JOGO = {
   texto: 'Escolha de onde você vem, tome as decisões que importam e veja até onde o destino leva a sua carreira.',
   anoInicial: 2027,
   ritmos: {                               // anos = quantas temporadas passam entre uma decisão e outra
-    intensa: { nome: 'Intensa', anos: 1, txt: 'Decisões em toda temporada, uma carreira detalhada.' },
+    intensa: { nome: 'Intensa', anos: 1, txt: 'Uma decisão por temporada: 16, 17, 18 anos e assim por diante.' },
     normal: { nome: 'Normal', anos: 2, txt: 'Decisões a cada 2 temporadas, o meio-termo.' },
     expressa: { nome: 'Expressa', anos: 3, txt: 'Decisões a cada 3 temporadas, para jogar rapidinho.' }
   }

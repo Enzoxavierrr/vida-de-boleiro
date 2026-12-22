@@ -23,13 +23,13 @@ const Motor = (() => {
 
   function ofertas(S, n, extra = () => true) {
     const casa = S.emp ?? S.clube;
-    return D.CLUBES.filter(c => c.id !== S.clube && c.id !== casa && !c.filial && extra(c)).map(c => ({ c, s: -Math.abs(c.forca - S.ovr - .5) + nor(2.2) + (c.pais === C(casa).pais ? 1.5 : 0) + (c.pais === S.pais ? (S.idade >= 30 ? 3 : 1) : 0) - (c.pais !== S.pais && S.idade < 18 ? 20 : 0) })).sort((a, b) => b.s - a.s).slice(0, n).map(x => ({ id: x.c.id, tipo: 'assinar' }));
+    return D.CLUBES.filter(c => c.id !== S.clube && c.id !== casa && !c.filial && extra(c)).map(c => ({ c, s: -Math.abs(c.forca - S.ovr - .5) + nor(3) + (c.pais === C(casa).pais ? 1.5 : 0) + (c.pais === S.pais ? (S.idade >= 30 ? 3 : 1) : 0) - (c.pais !== S.pais && S.idade < 18 ? 20 : 0) })).sort((a, b) => b.s - a.s).slice(0, n).map(x => ({ id: x.c.id, tipo: 'assinar' }));
   }
 
   function escolheOferta(S, i) {
     const o = S.pend.ops[i];
     if (o.tipo === 'parar') return encerra(S);
-    if (o.tipo === 'emprestimo') S.emp = S.clube; else S.emp = null;
+    if (o.tipo === 'emprestimo') S.emp = S.emp ?? S.clube; else if (o.tipo !== 'renovar') S.emp = null;
     S.clube = o.id; periodo(S);
   }
   // Devolve qual resultado saiu, para a tela destacar.
@@ -149,18 +149,31 @@ const Motor = (() => {
     S.idade++; S.ano++;
   }
 
+  // Monta a próxima decisão. Quase tudo aqui é sorteio, para uma carreira não repetir a outra.
   function proximo(S) {
     if (S.idade > IDADE_FIM) return encerra(S);
-    const casa = S.emp ?? S.clube; S.fora = C(S.clube).pais !== S.pais;
-    if (S.emp != null) return void (S.pend = { tipo: 'ofertas', modo: 'retorno', ops: [...ofertas(S, 2), { id: casa, tipo: 'ficar' }] });
-    if (S.idade <= 21 && vaga(S, S.clube) < .35) {
-      const l = ofertas(S, 3, c => c.pais === C(casa).pais && c.forca < C(casa).forca).map(o => ({ ...o, tipo: 'emprestimo' }));
-      if (l.length) return void (S.pend = { tipo: 'ofertas', modo: 'emprestimo', ops: l });
+    const casa = S.emp ?? S.clube, sorte = p => Math.random() < p, mistura = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const emprestimos = n => ofertas(S, n, c => c.pais === C(casa).pais && c.forca < C(casa).forca).map(o => ({ ...o, tipo: 'emprestimo' }));
+    // Junta propostas sem repetir clube e sem passar do limite de cartas
+    const junta = (l, max) => l.filter((o, k) => l.findIndex(x => x.id === o.id) === k).slice(0, max);
+    S.fora = C(S.clube).pais !== S.pais;
+
+    if (S.emp != null) {
+      const l = [...ofertas(S, 1), ...(sorte(.6) ? [{ id: S.clube, tipo: 'renovar' }] : []), ...(sorte(.35) ? emprestimos(1) : [])];
+      return void (S.pend = { tipo: 'ofertas', modo: 'retorno', ops: [...junta(mistura(l), sorte(.7) ? 2 : 1), { id: casa, tipo: 'voltar' }] });
     }
     if (S.idade >= 33 && (S.ovr < C(casa).forca - 7 || S.ovr < 60)) return void (S.pend = { tipo: 'ofertas', modo: 'fim', ops: [...ofertas(S, 2), { tipo: 'parar' }] });
-    const ev = D.EVENTOS.filter(e => !S.usados.includes(e.id) && (!e.quando || e.quando(S)));
-    if (S.idade >= 18 && ev.length && Math.random() < .42) { const e = pick(ev); S.usados.push(e.id); return void (S.pend = { tipo: 'evento', id: e.id, sair: ofertas(S, 1)[0].id }); }
-    S.pend = { tipo: 'ofertas', modo: 'janela', ops: [...ofertas(S, 2), { id: casa, tipo: 'ficar' }] };
+
+    const ev = D.EVENTOS.filter(e => !S.usados.some(u => u === e.id || (u[0] === e.id && S.idade - u[1] < 7)) && (!e.quando || e.quando(S)));
+    if (S.idade >= 17 && ev.length && sorte(.4)) { const e = pick(ev); S.usados.push([e.id, S.idade]); return void (S.pend = { tipo: 'evento', id: e.id, sair: ofertas(S, 1)[0].id }); }
+
+    const fica = { id: casa, tipo: 'ficar' }, reserva = S.idade <= 22 && vaga(S, S.clube) < .4;
+    if (reserva && sorte(.35)) {
+      const l = emprestimos(2); if (l.length > 1 && sorte(.4)) l[1] = ofertas(S, 1)[0];
+      if (l.length) return void (S.pend = { tipo: 'ofertas', modo: 'emprestimo', ops: [...junta(l, 2), fica] });
+    }
+    const l = ofertas(S, sorte(.3) ? 1 : 2); if (reserva && sorte(.3)) l[l.length - 1] = emprestimos(1)[0] || l[l.length - 1];
+    S.pend = { tipo: 'ofertas', modo: 'janela', ops: [...junta(l, 2), fica] };
   }
 
   function totais(S) {
