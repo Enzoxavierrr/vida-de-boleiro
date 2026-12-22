@@ -31,6 +31,7 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
 - **12 eventos de carreira**, com as chances de cada resultado à vista.
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
+- **Escudo do dia**: um escudo borrado por dia, igual para todos. São seis chances, com uma dica a cada erro, sequência de dias, resultado para copiar e modo treino.
 - **Progresso salvo no navegador**, sem cadastro.
 
 <img src="docs/celular.jpg" width="300" alt="Tela no celular, com a ficha do jogador, o resumo da temporada e as propostas de clubes">
@@ -54,6 +55,7 @@ Abra <http://localhost:4174>.
 | `index.html` | Página que carrega o jogo |
 | `dados.js` | Textos, países, clubes, campeonatos, posições, eventos e conquistas |
 | `motor.js` | Regras da simulação, sem nada de tela |
+| `escudo.js` | Regras do Escudo do dia: sorteio, dicas e estatísticas |
 | `app.js` | Telas e interação |
 | `logo.svg`, `favicon.svg` | Logo do header e versão pequena para a aba do navegador |
 | `estilo.css` | Visual; as cores principais ficam no começo do arquivo |
