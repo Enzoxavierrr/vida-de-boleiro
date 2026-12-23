@@ -124,7 +124,7 @@ const CORRIDAS = { art: ['Artilharia', 'gols', .8], chu: ['Chuteira de Ouro', 'p
 const qtd = (n, u) => n + ' ' + (n === 1 ? { gols: 'gol', pontos: 'ponto' }[u] : u);
 function corridasDe(x) {
   const c = [], poe = (k, eu, l) => { const p = M.lugar(eu, l, CORRIDAS[k][2]); c.push({ k, nome: CORRIDAS[k][0], un: CORRIDAS[k][1], eu, l, p, falta: Math.max(0, Math.ceil(l[0][1] - eu)), venceu: x.prem.some(n => k === 'art' ? n.startsWith('Artilheiro') && n.endsWith(x.liga) : n === CORRIDAS[k][0]) }); };
-  if (x.art && POSICOES[S.pos].g >= .1) { poe('art', x.gl, x.art); poe('chu', x.chu.eu, x.chu.l); }
+  if (x.art && POSICOES[S.pos].g >= .1) { poe('art', x.gl, x.art); if (x.chu) poe('chu', x.chu.eu, x.chu.l); }
   if (x.bola) poe('bola', x.bola.eu, x.bola.l);
   return c;
 }
@@ -140,7 +140,7 @@ function rival(id) {
   return `${'ABCDEFGJLMNPRST'[(Math.floor(i / l.length) + i % l.length * 4) % 15]}. ${l[i % l.length].replace('_', ' ')}`;
 }
 // Tabela do prêmio escolhido: posição, jogador, clube e o que conta para ganhar
-const EXPLICA = { art: x => ['Quem fez mais gols no campeonato', 'Gols em copas não entram na conta.'], chu: x => ['O maior goleador do mundo', `Cada gol na sua liga vale ${qtd(x.chu.peso, 'ponto' + (x.chu.peso === 1 ? '' : 's')).replace('.', ',')}. Ligas mais fortes valem mais.`], bola: x => ['O melhor jogador do mundo', x.j < 18 ? 'Você precisa de 18 jogos na temporada para concorrer.' : ''] };
+const EXPLICA = { art: x => ['Quem fez mais gols no campeonato', 'Gols em copas não entram na conta.' + (x.div > 1 ? ' Bola e Chuteira de Ouro são só para quem joga a primeira divisão.' : '')], chu: x => ['O maior goleador do mundo', `Cada gol na sua liga vale ${qtd(x.chu.peso, 'ponto' + (x.chu.peso === 1 ? '' : 's')).replace('.', ',')}. Ligas mais fortes valem mais.`], bola: x => ['O melhor jogador do mundo', x.j < 18 ? 'Você precisa de 18 jogos na temporada para concorrer.' : ''] };
 function rankings(x) {
   const c = corridasDe(x); if (!c.length) return ''; const v = c.find(q => q.k === corridaVista) || c.at(-1), clube = S.hist[vendo.h].clube, chu = v.k === 'chu', [titulo, regra] = EXPLICA[v.k](x);
   const golsDe = id => Math.round(v.l.find(q => q[0] === id)[1] / (M.C(id).pais === M.C(clube).pais ? x.chu.peso : 2)), br = n => String(n).replace('.', ',');
