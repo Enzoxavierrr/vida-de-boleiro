@@ -25,12 +25,12 @@ Simulador de carreira de jogador de futebol, em português e direto no navegador
 - **Seleção**: convocações para a base, as Olimpíadas e a principal, com Copa do Mundo, Copa América, Eurocopa e Liga das Nações.
 - **Prêmios individuais**: Bola de Ouro, Chuteira de Ouro, artilharias e craque de cada competição.
 - **Efeito do jogador**: o clube fica mais forte quando você chega e cresce a cada boa temporada. O resumo da temporada mostra onde o time estaria sem você e onde terminou.
-- **Corrida dos prêmios**: artilharia, Chuteira de Ouro e Bola de Ouro têm ranking, com sua posição e quanto faltou. A Chuteira de Ouro vale para qualquer liga, com peso 2 nas cinco grandes da Europa e 1,5 nas outras primeiras divisões.
+- **Corrida dos prêmios**: artilharia, Chuteira de Ouro e Bola de Ouro têm ranking, com sua posição e quanto faltou. Bola e Chuteira de Ouro são só para quem joga a primeira divisão. Na Chuteira, cada gol tem peso 2 nas cinco grandes ligas da Europa e 1,5 nas outras.
 - **Roleta**: nas decisões com mais de um resultado possível, a luz corre entre as opções até parar.
 - **Comemoração e vitrine**: cada taça aparece na tela e vai para a vitrine, que acompanha a carreira inteira.
 - **Avaliação de cada temporada**: sua nota e o desempenho do clube em relação ao esperado.
 - **18 eventos de carreira**. Seis deles são escolhas de evolução, que só aparecem em clube menor e ajudam a crescer.
-- **Potencial que cresce**: temporadas com nota boa aumentam o quanto você ainda pode evoluir.
+- **Potencial que cresce**: temporadas com nota boa aumentam o quanto você ainda pode evoluir. A partir de 85 de OVR, cada ponto fica mais difícil, e passar de 93 é raro.
 - **16 conquistas**, que continuam salvas de uma carreira para outra.
 - **Papel no clube**: cada proposta diz se querem você como estrela, titular, rotação ou promessa, e isso muda seus jogos e sua evolução.
 - **Seu foco**: um painel em cima dos títulos, para mudar quando quiser entre equilíbrio, evoluir, título ou ídolo.
